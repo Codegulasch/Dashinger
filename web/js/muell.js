@@ -1,4 +1,5 @@
-import { html, useState, useEffect } from '../lib/preact-htm.js';
+import { useState, useEffect } from '../lib/preact-htm.js';
+import { html } from './sprache.js';
 import { useStand, anfrage } from './kern.js';
 
 const SONST = '#e8548a';

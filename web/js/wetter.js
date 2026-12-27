@@ -1,4 +1,5 @@
 // Übersetzt Wetterlage und Prognose für Szene, Kopfzeile und den Baustein „Aussicht“. Tage rechnet der Browser in Ortszeit.
+import { LOCALE } from './sprache.js';
 import { s, mitSolasi, modul } from './kern.js';
 import { KLAR } from './wetterbild.js';
 
@@ -47,7 +48,7 @@ export function aussicht(jetzt) {
   const tage = [];
   for (let i = spaet ? 1 : 0; i < 5 && tage.length < 3; i++) {
     const t = new Date(d.getFullYear(), d.getMonth(), d.getDate() + i, 12), x = w.tage.find((y) => tagKey(y.t) === tagKey(t)), e = kwh.get(tagKey(t));
-    if (x || e != null) tage.push({ name: i === 0 ? 'Heute' : i === 1 ? 'Morgen' : t.toLocaleDateString('de-DE', { weekday: 'long' }), art: x?.art, min: x?.min, max: x?.temp, kwh: e ?? null });
+    if (x || e != null) tage.push({ name: i === 0 ? 'Heute' : i === 1 ? 'Morgen' : t.toLocaleDateString(LOCALE, { weekday: 'long' }), art: x?.art, min: x?.min, max: x?.temp, kwh: e ?? null });
   }
   return tage.length ? { tage, rest: !spaet && kwh.has(tagKey(jetzt)) ? rest : null } : null;
 }

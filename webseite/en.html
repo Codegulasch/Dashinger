@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashinger: the dashboard that shows your home</title>
+<meta name="description" content="Dashinger is a free dashboard for Home Assistant: rooms, energy, music and your own tiles, on phone, tablet and PC. A Codegulasch project.">
+<meta property="og:title" content="Dashinger: the dashboard that shows your home">
+<meta property="og:description" content="Free dashboard for Home Assistant. Rooms, energy, music and your own tiles.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://codegulasch.github.io/Dashinger/bilder/tablet-hell.webp">
+<link rel="icon" href="demo/symbol.svg" type="image/svg+xml">
+<link rel="preload" href="demo/schrift/geist.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: Geist; src: url(demo/schrift/geist.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+:root { --bg: #EDF0F2; --flaeche: #FFF; --tx: #10161C; --mu: #59636D; --li: #D3D9DD; --licht: #E09A1F; --himmel: linear-gradient(#A3C0D4, #D5E0E6 46%, #EDF0F2); --rahmen: #10161C; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0C131C; --flaeche: #17212D; --tx: #F1F4F7; --mu: #9CA9B8; --li: #263241; --himmel: linear-gradient(#1B2B3E, #111B28 50%, #0C131C); --rahmen: #2B3947; color-scheme: dark; } }
+* { box-sizing: border-box; } html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 400 18px/1.55 Geist, system-ui, sans-serif; color: var(--tx); background: var(--bg); }
+h1, h2, h3, p, ol, ul { margin: 0; } a { color: inherit; } :focus-visible { outline: 2px solid #3F7BFF; outline-offset: 3px; border-radius: 6px; }
+h1 { font-size: clamp(40px, 6.4vw, 76px); line-height: 1.04; font-weight: 500; letter-spacing: -.045em; } h2 { font-size: clamp(30px, 3.8vw, 46px); line-height: 1.1; font-weight: 500; letter-spacing: -.035em; } h3 { font-size: 20px; line-height: 1.3; font-weight: 600; letter-spacing: -.01em; }
+.breite { width: min(1180px, 100% - 48px); margin: 0 auto; } .still { color: var(--mu); }
+header { display: flex; align-items: center; gap: 12px 28px; flex-wrap: wrap; padding: 22px 0; font-size: 16px; font-weight: 500; } header a { text-decoration: none; } header .marke { display: flex; align-items: center; gap: 10px; margin-right: auto; font-size: 19px; font-weight: 600; } header img { display: block; width: 32px; border-radius: 8px; }
+.beta { padding: 2px 9px; border-radius: 20px; background: #FFE3A6; color: #3A2A05; font-size: 13px; font-weight: 600; }
+.oben { background: var(--himmel); padding-bottom: 72px; overflow: hidden; }
+.kopf { display: grid; justify-items: start; gap: 22px; padding: 56px 0 48px; } .kopf p { max-width: 34em; font-size: 20px; }
+.knoepfe { display: flex; flex-wrap: wrap; gap: 12px; } .knopf { display: inline-flex; align-items: center; min-height: 52px; padding: 0 26px; border-radius: 26px; background: var(--tx); color: var(--bg); font-weight: 500; text-decoration: none; } .knopf.leer { background: none; color: var(--tx); box-shadow: inset 0 0 0 1.5px var(--tx); }
+/* Geräte: der Inhalt ist das echte Dashinger, nur verkleinert */
+.geraet { position: relative; overflow: hidden; background: #0A121D; border: 10px solid var(--rahmen); box-shadow: 0 30px 70px rgba(11, 20, 29, .32); } .geraet iframe, .geraet img { display: block; border: 0; }
+.tablet { width: 100%; aspect-ratio: 1280 / 800; border-radius: 26px; } .tablet iframe { width: 1280px; height: 800px; transform-origin: 0 0; } 
+.handy { width: min(340px, 100%); aspect-ratio: 390 / 800; border-radius: 46px; margin: 0 auto; } .handy iframe { width: 390px; height: 800px; transform-origin: 0 0; } .handy img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.unter { margin-top: 16px; font-size: 15px; color: var(--mu); }
+section.teil { padding: 104px 0 0; } .einleitung { display: grid; gap: 16px; max-width: 40em; margin-bottom: 48px; }
+.paar { display: grid; grid-template-columns: 1fr 1fr; gap: 48px 72px; align-items: center; } .paar + .paar { margin-top: 104px; } .paar .text { display: grid; gap: 16px; } .paar:nth-of-type(even) .text { order: 2; }
+.punkte { list-style: none; padding: 0; display: grid; } .punkte li { padding: 12px 0; border-top: 1px solid var(--li); } .punkte li:last-child { border-bottom: 1px solid var(--li); }
+.module { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 40px; } .module > div { padding: 22px 0; border-top: 1px solid var(--li); } .module p { color: var(--mu); font-size: 16.5px; margin-top: 4px; }
+.probe { display: grid; grid-template-columns: 1fr 360px; gap: 48px 72px; align-items: center; } .wahl { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; } .wahl button { min-height: 46px; padding: 0 19px; border: 0; border-radius: 23px; background: var(--flaeche); color: var(--tx); font: inherit; font-size: 16px; font-weight: 500; cursor: pointer; } .wahl button[aria-pressed=true] { background: var(--tx); color: var(--bg); }
+.wege { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; } .weg { padding: 32px; border-radius: 24px; background: var(--flaeche); } .weg ol { padding-left: 1.3em; margin: 16px 0 24px; display: grid; gap: 10px; } .weg li::marker { color: var(--mu); } .weg p + .knopf { margin-top: 20px; } code { font: 15px ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+.fragen details { border-top: 1px solid var(--li); } .fragen details:last-child { border-bottom: 1px solid var(--li); } .fragen summary { padding: 20px 0; font-size: 19px; font-weight: 500; cursor: pointer; } .fragen p { padding: 0 0 22px; max-width: 44em; color: var(--mu); }
+footer { margin-top: 112px; padding: 32px 0 48px; border-top: 1px solid var(--li); font-size: 16px; color: var(--mu); } footer .breite { display: flex; flex-wrap: wrap; gap: 8px 28px; } footer span { margin-right: auto; }
+header nav { display: flex; gap: 28px; }
+@media (max-width: 860px) { .paar, .probe, .wege { grid-template-columns: 1fr; } .paar:nth-of-type(even) .text { order: 0; } .module { grid-template-columns: 1fr 1fr; } section.teil { padding-top: 80px; } header nav { display: none; } .oben .tablet { aspect-ratio: 390 / 800; width: min(340px, 100%); margin: 0 auto; border-radius: 46px; } .oben .tablet iframe { width: 390px; } }
+@media (max-width: 520px) { .module { grid-template-columns: 1fr; } .kopf { padding-top: 32px; } .weg { padding: 24px; } }
+</style>
+</head>
+<body>
+<div class="oben"><div class="breite">
+  <header><a class="marke" href="#"><img src="demo/symbol-192.png" alt="">Dashinger <span class="beta">Beta</span></a><nav><a href="#funktionen">Features</a><a href="#vorschau">Preview</a><a href="#installation">Installation</a></nav><a href="index.html" hreflang="de" lang="de">Deutsch</a><a href="https://github.com/Codegulasch/Dashinger">GitHub</a></header>
+  <div class="kopf"><h1>The dashboard<br>that shows your home.</h1><p>Dashinger turns Home Assistant into a picture of your house: where the power comes from, which lights are on, which window is open, what is running.</p>
+    <div class="knoepfe"><a class="knopf" href="#installation">Install</a><a class="knopf leer" href="#vorschau">Try it yourself</a></div></div>
+  <div class="geraet tablet" data-geraet><iframe id="raffer" title="Dashinger: a whole day in time lapse" src="demo/index.html?zeitraffer=48&sprache=en#start" tabindex="-1"></iframe></div>
+  <p class="unter">A June day in 48 seconds. This is not a video: Dashinger is running here with an invented house.</p>
+</div></div>
+<main class="breite">
+  <section class="teil" id="funktionen">
+    <div class="einleitung"><h2>What matters first</h2><p class="still">The home page says in two sentences what is going on. Everything else is one tap away.</p></div>
+    <div class="paar"><div class="text"><h2>Rooms like in your home</h2><p>Your floor plan, by floor and outdoor area. Colour shows temperature, brightness shows light.</p><ul class="punkte"><li>Rooms and devices come from Home Assistant</li><li>Move, resize and add corners with your finger</li><li>Dim lights, set heating, see windows</li></ul></div><div class="geraet handy"><img src="bilder/raeume-dunkel.webp" width="780" height="1600" loading="lazy" alt="Floor plan in the evening: lights on in living room and kitchen"></div></div>
+    <div class="paar"><div class="text"><h2>Understand power and water</h2><p>Solar, battery, grid and consumption at a glance, compared with yesterday, week, month and year.</p><ul class="punkte"><li>Uses the meters from the energy dashboard</li><li>Solar forecast for the coming days</li><li>Water for house and garden separately</li></ul></div><div class="geraet handy"><img src="bilder/energie-hell.webp" width="780" height="1600" loading="lazy" alt="Energy page with solar yield, batteries and daily curve"></div></div>
+    <div class="paar"><div class="text"><h2>Music all over the house</h2><p>Every player from Home Assistant appears by itself, from Echo and Sonos to the TV.</p><ul class="punkte"><li>Spotify: browse playlists and start them on any device</li><li>Alexa: ask for music and announce to all rooms</li><li>Favourites one tap away</li></ul></div><div class="geraet handy"><img src="bilder/musik-hell.webp" width="780" height="1600" loading="lazy" alt="Music page with cover, volume and devices"></div></div>
+    <div class="paar"><div class="text"><h2>Your own tiles for the rest</h2><p>Blinds, locks, scenes, cameras, vacuum robots, any sensor: pick a device and you are done. Dashinger chooses a fitting tile.</p><ul class="punkte"><li>In groups on the home page or in a room</li><li>Everything in the interface, no YAML files</li></ul></div><div class="geraet handy"><img src="bilder/kacheln-dunkel.webp" width="780" height="1600" loading="lazy" alt="Own tiles for blinds, front door, scene and sensors"></div></div>
+  </section>
+  <section class="teil"><div class="einleitung"><h2>Take what you need</h2><p class="still">Every module can be turned off. Then it disappears everywhere.</p></div>
+    <div class="module"><div><h3>Weather</h3><p>Clouds, rain and snow move across the house, with an outlook for the coming days.</p></div><div><h3>Waste</h3><p>Shows which bin goes out tomorrow.</p></div><div><h3>Phone</h3><p>Missed calls and answering machine of the FRITZ!Box.</p></div><div><h3>3D printing</h3><p>Progress and remaining time of your PrintDock printers.</p></div><div><h3>Calendar and alerts</h3><p>Upcoming events, and a notification when it rains while a window is open or the laundry is done.</p></div><div><h3>Wall tablet</h3><p>Full screen, screen stays on, dimmed at night, with its own home page.</p></div><div><h3>Terrarium</h3><p>Lamps and temperatures from Terrarion.</p></div><div><h3>Light and dark</h3><p>Can follow the real position of the sun.</p></div></div></section>
+  <section class="teil" id="vorschau"><div class="probe"><div><h2>Try it</h2><p class="still" style="margin-top:16px">This is the real interface with invented data. Switch lights, pick music, drag the day curve. None of it leaves your browser.</p>
+      <div class="wahl" id="seiten" role="group" aria-label="Page in the preview"><button data-weg="start" aria-pressed="true">Home</button><button data-weg="raeume" aria-pressed="false">Rooms</button><button data-weg="energie" aria-pressed="false">Energy</button><button data-weg="medien" aria-pressed="false">Music</button><button data-weg="telefon" aria-pressed="false">Phone</button><button data-weg="einstellungen" aria-pressed="false">Settings</button></div>
+      <div class="wahl" id="licht" role="group" aria-label="Appearance"><button data-licht="sonne" aria-pressed="true">Like outside</button><button data-licht="hell" aria-pressed="false">Light</button><button data-licht="dunkel" aria-pressed="false">Dark</button></div>
+      <p class="unter"><a href="demo/index.html?sprache=en">Open the preview full window</a></p></div>
+    <div class="geraet handy" data-geraet><iframe id="probe" title="Dashinger to try out" loading="lazy" src="demo/index.html?sprache=en#start"></iframe></div></div></section>
+  <section class="teil" id="installation"><div class="einleitung"><h2>Installation</h2><p class="still">You need Home Assistant OS. No token is required, and Dashinger brings your rooms along.</p></div>
+    <div class="wege"><div class="weg"><h3>1. In Home Assistant</h3><ol><li>Add the repository with the button below.</li><li>Install and start “Dashinger” in the app store.</li><li>Turn on “Show in sidebar” and open Dashinger. The assistant takes over your rooms.</li></ol><a class="knopf" href="https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FCodegulasch%2FDashinger">Add to Home Assistant</a></div>
+      <div class="weg"><h3>2. On phone and tablet</h3><ol><li>In Dashinger open “Settings > Phone and tablet” and enable access.</li><li>Restart Home Assistant and add the “Dashinger” integration.</li><li>Scan the QR code and add the page to your home screen.</li></ol><p class="still">It uses the address you already reach Home Assistant at, also away from home. You sign in with your Home Assistant account.</p></div></div>
+    <p class="unter">No Home Assistant OS? <a href="https://github.com/Codegulasch/Dashinger#installation-with-docker">This is how Dashinger runs with Docker.</a></p></section>
+  <section class="teil"><div class="einleitung"><h2>Questions</h2></div><div class="fragen">
+    <details><summary>Where does my data go?</summary><p>Nowhere. Dashinger runs at your place and only talks to your Home Assistant and, if you set it up, your FRITZ!Box. It fetches covers where Home Assistant finds them. With Docker it also asks GitHub for updates.</p></details>
+    <details><summary>Is it finished?</summary><p>No, Dashinger is in public testing (version {{VERSION}}). Download your setup now and then under “Settings > Backup”.</p></details>
+    <details><summary>What do I need for Spotify and Alexa?</summary><p>You set both up once in Home Assistant. Spotify needs Premium and your own free developer app. For Alexa the “Alexa Devices” integration is enough. Dashinger explains it under “Settings > Music and media”.</p></details>
+    <details><summary>Something does not work. Where to report?</summary><p><a href="https://github.com/Codegulasch/Dashinger/issues/new/choose">Report it on GitHub</a>. There is a short form for bugs and one for wishes.</p></details></div></section>
+</main>
+<footer><div class="breite"><span>Dashinger {{VERSION}}. A Codegulasch project.</span><a href="https://github.com/Codegulasch/Dashinger">Source code</a><a href="https://github.com/Codegulasch/Dashinger/blob/main/LICENSE">AGPL 3.0</a></div></footer>
+<script>
+const passen = () => { for (const g of document.querySelectorAll('[data-geraet]')) { const f = g.querySelector('iframe'); const k = g.clientWidth / f.offsetWidth; f.style.height = Math.ceil(g.clientHeight / k) + 'px'; f.style.transform = `scale(${k})`; } };
+new ResizeObserver(passen).observe(document.body); passen();
+const probe = document.getElementById('probe'), sagen = (d) => probe.contentWindow.postMessage(d, location.origin === 'null' ? '*' : location.origin);
+for (const [id, feld] of [['seiten', 'weg'], ['licht', 'licht']]) document.getElementById(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; for (const x of b.parentNode.children) x.setAttribute('aria-pressed', x === b); sagen({ [feld]: b.dataset[feld] }); });
+// Wer Bewegung abgeschaltet hat, sieht den Tag stillstehen.
+const raffer = document.getElementById('raffer'), ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches; if (ruhig) raffer.src = 'demo/index.html?sprache=en#start';
+</script>
+</body>
+</html>

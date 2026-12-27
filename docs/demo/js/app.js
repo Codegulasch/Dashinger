@@ -1,4 +1,5 @@
-import { html, render, useState, useEffect, useRef, useErrorBoundary } from '../lib/preact-htm.js';
+import { render, useState, useEffect, useRef, useErrorBoundary } from '../lib/preact-htm.js';
+import { html } from './sprache.js';
 import { useStand, verbinden, anfrage, modul } from './kern.js';
 import { sonnenhoehe } from './sonne.js';
 import { istNacht } from './szene.js';
@@ -11,6 +12,8 @@ import { Telefon, Klingelt } from './telefon.js';
 import { Medien, mitMedien } from './medien.js';
 import { Einstellungen, Verbinden } from './einstellungen.js';
 import { Assistent } from './assistent.js';
+import { Wandtablet } from './wand.js';
+import { LOCALE, t } from './sprache.js';
 
 // Gezeichnet wie kleine Ansichten vom Haus. Auf der offenen Seite brennt Licht: die Flächen mit „l“ werden warm.
 const SYMBOLE = {
@@ -38,7 +41,7 @@ function Anmelden() {
 function App() {
   const s = useStand(), [weg, setWeg] = useState(location.hash.slice(1)), [jetzt, setJetzt] = useState(Date.now()), [panne] = useErrorBoundary((e) => console.error(e));
   const offen = useRef(weg);
-  useEffect(() => { const f = () => { const neu = location.hash.slice(1); if (neu === offen.current) return; if (s.ungesichert && !confirm('Deine Änderungen sind noch nicht gespeichert. Trotzdem verlassen?')) { history.replaceState(null, '', '#' + offen.current); return; } s.ungesichert = false; offen.current = neu; setWeg(neu); scrollTo(0, 0); };
+  useEffect(() => { const f = () => { const neu = location.hash.slice(1); if (neu === offen.current) return; if (s.ungesichert && !confirm(t('Deine Änderungen sind noch nicht gespeichert. Trotzdem verlassen?'))) { history.replaceState(null, '', '#' + offen.current); return; } s.ungesichert = false; offen.current = neu; setWeg(neu); scrollTo(0, 0); };
     addEventListener('beforeunload', (e) => { if (s.ungesichert) e.preventDefault(); }); addEventListener('hashchange', f); const u = setInterval(() => setJetzt(Date.now()), 30000); return () => { removeEventListener('hashchange', f); clearInterval(u); }; }, []);
   const ort = s.verbindung?.ort || { breite: 50.5, laenge: 9 }, art = s.config?.darstellung || 'sonne', nacht = art === 'dunkel' || (art === 'sonne' && istNacht(s.vorschau ?? sonnenhoehe(jetzt, ort.breite, ort.laenge)));
   useEffect(() => { document.documentElement.toggleAttribute('data-nacht', nacht); document.querySelector('meta[name=theme-color]').content = nacht ? '#0A121D' : '#A3C0D4'; }, [nacht]);
@@ -48,7 +51,7 @@ function App() {
   const [roh, ziel, modus] = weg.split('/'), gesucht = roh === 'mehr' ? 'einstellungen' : Object.hasOwn(SYMBOLE, roh) ? roh : 'start', seite = modul(gesucht) ? gesucht : 'start', bau = modus === 'bearbeiten', v = s.verbindung;
   if (!v.eingerichtet) return html`<div class="app"><main class="seite himmel schmal"><div class="kopf"></div><h1 class="titel">Willkommen bei Dashinger.<br />Wo läuft Home Assistant?</h1><div class="innen" style="margin-top:20px"><${Verbinden} erst /></div></main></div>`;
   if (!s.config.eingerichtet) return html`<div class="app"><${Assistent} />${s.meldung && html`<div class="meldung" role="status">${s.meldung}</div>`}</div>`;
-  const band = !s.strom ? 'Verbindung wird wieder aufgebaut …' : !v.verbunden ? (v.fehler || 'Home Assistant wird verbunden …') : '';
+  const band = s.alt ? t('Stand von {}, wird aktualisiert …', new Date(s.alt).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })) : !s.strom ? 'Verbindung wird wieder aufgebaut …' : !v.verbunden ? (v.fehler || 'Home Assistant wird verbunden …') : '';
   const drucker = modul('druck') && sichtbareDrucker(s).length > 0, terra = modul('terrarium') && mitTerrarium(s), tel = modul('telefon') && Boolean(s.telefon), ene = modul('energie'), med = mitMedien(s);
   const wege = [['start', 'Start'], ['raeume', 'Räume'], ene && ['energie', 'Energie'], med && ['medien', 'Musik'], drucker && ['druck', 'Druck'], terra && ['terrarium', 'Terrarium'], tel && ['telefon', 'Telefon']].filter(Boolean);
   // Am Handy passen sechs Punkte nebeneinander, der Rest liegt hinter „Mehr“.
@@ -58,6 +61,7 @@ function App() {
     ${seite === 'raeume' ? html`<${Raeume} key=${'r' + bau} ziel=${ziel} bearbeiten=${bau} nacht=${nacht} />` : seite === 'energie' ? html`<${Energie} jetzt=${jetzt} nacht=${nacht} ziel=${ziel} />` : seite === 'telefon' ? html`<${Telefon} jetzt=${jetzt} />` : seite === 'medien' && med ? html`<${Medien} ziel=${ziel} />` : seite === 'druck' ? html`<${Druck} nacht=${nacht} ziel=${ziel} />` : seite === 'terrarium' ? html`<${Terrarium} nacht=${nacht} />` : seite === 'einstellungen' ? html`<${Einstellungen} punkt=${ziel} />` : html`<${Start} key=${'s' + bau} jetzt=${jetzt} nacht=${nacht} bearbeiten=${bau} />`}
     <nav class="nav" aria-label="Bereiche">${wege.map(link)}${eng && html`<${Mehr} punkte=${[...wege.slice(5), ['einstellungen', 'Einstellungen']]} seite=${seite} />`}${link(['einstellungen', 'Einstellungen'], 0)}</nav>
     ${tel && html`<${Klingelt} />`}
+    <${Wandtablet} />
     ${s.meldung && html`<div class="meldung" role="status">${s.meldung}</div>`}</div>`;
 }
 render(html`<${App} />`, document.getElementById('app'));

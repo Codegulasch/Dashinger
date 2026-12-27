@@ -75,7 +75,7 @@
   };
   new IntersectionObserver((e) => { zuSehen = e[0].isIntersecting; }).observe(document.documentElement);
   setI(() => { if (!document.hidden && zuSehen) schub(); }, raffer ? 200 : 4000);
-  window.EventSource = class { constructor() { this.readyState = 1; senden.add(this); setTimeout(() => this.onmessage?.({ data: JSON.stringify(alles()) }), 0); } close() { senden.delete(this); } };
+  window.EventSource = class { constructor() { this.readyState = 1; senden.add(this); setTimeout(() => this.onmessage?.({ data: JSON.stringify(alles()) }), 0); this.puls = setInterval(() => this.onmessage?.({ data: '{"puls":1}' }), 10000); } close() { clearInterval(this.puls); senden.delete(this); } };
 
   const menge = (rolle, ms, s) => { const h = std(ms), x = um(h), f = 1 + 0.12 * Math.sin(Math.floor(ms / 864e5) * 1.7); const w = { solar: x.s, bezug: Math.max(0, x.netz), einspeisung: Math.max(0, -x.netz), geladen: Math.max(0, x.akku), entladen: Math.max(0, -x.akku) }[rolle]; if (w != null) return w * s / 36e5 / 1000 * f; return (rolle === 'wasser' ? 1.5 + 34 * glocke(h, 7, 0.7) + 14 * glocke(h, 12.8, 0.8) + 26 * glocke(h, 19.4, 1.3) : 60 * glocke(h, 5.8, 0.4)) * s / 36e5 * f; };
   function statistik(von, schritt) {
@@ -86,6 +86,7 @@
   const datum = (n) => zeit(n, '').slice(0, 10), NUR = 'Das geht in der Vorschau nicht.';
   const tun = {
     'GET alles': alles, 'GET entitaeten': () => Object.entries(zustaende(std(jetzt()))).map(([id, z]) => ({ id, name: z.a.friendly_name, klasse: z.a.device_class || '', einheit: z.a.unit_of_measurement || '', z: z.z })), 'GET fern': () => ({ moeglich: true, an: true, geladen: true, aussen: 'https://dein-home-assistant.example' }),
+    'GET kalender': () => { const null0 = mitternacht(jetzt()), tag = (ms) => { const d = new Echt(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }; return { heute: tag(null0), tage: 7, termine: [[0, 18.5, 'Elternabend', 'Schule', 0], [1, 9, 'Zahnarzt', '', 0], [3, 19, 'Spieleabend', 'bei uns', 1]].map(([n, h, titel, ort, quelle]) => { const ab = null0 + n * 864e5 + h * 36e5; return { start: new Echt(ab).toISOString(), ende: new Echt(ab + 54e5).toISOString(), ganztag: false, datum: tag(ab), titel, ort, quelle, kalender: 'Familie' }; }) }; },
     'GET muell': () => { const t = Math.round((mitternacht(jetzt()) - mitternacht(basis)) / 864e5); return { heute: datum(t), tage: 14, termine: [[1, 'Bio'], [1, 'Papier'], [4, 'Gelber Sack'], [8, 'Restmüll']].map(([n, titel]) => ({ datum: datum(t + n), titel })) }; },
     'GET statistik': (q) => statistik(Number(q.get('von')), q.get('schritt')), 'GET medien/stoebern': (q) => (q.get('typ') ? { titel: 'Playlists', liste: LISTEN.map(([titel], i) => ({ titel, klasse: 'playlist', typ: 'playlist', inhalt: titel, start: true, auf: false, bild: 'liste' + i })) } : { titel: 'Spotify', liste: ['Playlists', 'Alben', 'Zuletzt gehört'].map((titel, i) => ({ titel, klasse: 'directory', typ: 'x', inhalt: titel, start: false, auf: true, bild: 'ordner' + i })) }),
     'PUT config': ({ stand, ...teile }) => { Object.assign(config, teile, { stand: config.stand + 1 }); setTimeout(() => schub(true), 0); return { stand: config.stand }; },

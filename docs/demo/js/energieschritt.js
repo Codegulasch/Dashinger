@@ -1,5 +1,6 @@
 // Dritter Schritt im Assistenten, wenn SOLASI fehlt: gefundene Sensoren für die Energieseite anbieten.
-import { html, useState } from '../lib/preact-htm.js';
+import { useState } from '../lib/preact-htm.js';
+import { html } from './sprache.js';
 import { useStand, speichern, melden } from './kern.js';
 import { Schalter } from './teile.js';
 

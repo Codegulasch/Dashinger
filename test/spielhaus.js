@@ -125,6 +125,12 @@ export function spielhaus(port = 0) {
         const forecast = n.service_data.type === 'daily' ? ['snowy', 'partlycloudy', 'sunny', 'rainy'].map((condition, i) => ({ datetime: new Date(ab + (i * 24 + 12) * 36e5).toISOString(), condition, temperature: [-1, 1, 3, 6][i], templow: [-4, -6, -3, 1][i] })) : Array.from({ length: 30 }, (_, i) => ({ datetime: new Date(std + (i + 1) * 36e5).toISOString(), condition: i < 3 ? 'snowy' : 'partlycloudy', temperature: -2 + i / 10, cloud_coverage: i < 3 ? 95 : 40 }));
         return gut({ response: { [n.target.entity_id]: { forecast } } });
       }
+      if (n.type === 'get_services') return gut({ notify: { notify: {}, mobile_app_handy: {}, send_message: {} } });
+      if (n.type === 'call_service' && n.service === 'get_events' && [].concat(n.target.entity_id).includes('calendar.familie')) {
+        rufe.push(n); const bei = (d, h) => new Date(new Date().setHours(0, 0, 0, 0) + d * 864e5 + h * 36e5).toISOString();
+        const events = [{ start: bei(0, 23), end: bei(0, 23.9), summary: 'Elternabend', location: 'Schule' }, { start: bei(1, 9), end: bei(1, 10), summary: 'Zahnarzt' }, { start: bei(3, 19), end: bei(3, 22), summary: 'Spieleabend' }];
+        return ws.send(JSON.stringify({ id: n.id, type: 'result', success: true, result: { response: { 'calendar.familie': { events } } } }));
+      }
       if (n.type === 'call_service' && n.service === 'get_events') {
         rufe.push(n); const tag = (d) => { const x = new Date(Date.now() + d * 864e5); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
         const events = [{ start: tag(1), end: tag(2), summary: 'Gelber Sack' }, { start: tag(1), end: tag(2), summary: 'Bio' }, { start: tag(3), end: tag(4), summary: 'Restmüll' }, { start: tag(9), end: tag(10), summary: 'Papiertonne' }, { start: tag(11), end: tag(12), summary: 'Sperrmüll' }, { start: tag(40), end: tag(41), summary: 'Zu spät' }];

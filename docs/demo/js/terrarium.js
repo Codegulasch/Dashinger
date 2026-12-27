@@ -1,9 +1,10 @@
-import { html, useState } from '../lib/preact-htm.js';
+import { useState } from '../lib/preact-htm.js';
+import { html, LOCALE, komma } from './sprache.js';
 import { useStand, anfrage, melden } from './kern.js';
 import { Uhr } from './teile.js';
 
 export const mitTerrarium = (s) => Boolean(s.terrarium) && !s.config.terrarium.aus;
-const grad = (w) => (w == null ? '–' : `${w.toFixed(1).replace('.', ',')}°`);
+const grad = (w) => (w == null ? '–' : `${komma(w.toFixed(1))}°`);
 const minuten = (u) => (u ? Number(u.split(':')[0]) * 60 + Number(u.split(':')[1]) : null);
 const jetztMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
 const ALT = 600; // Sekunden ohne neuen Stand, dann gilt Terrarion als still
@@ -19,7 +20,7 @@ export function zeile(l) {
 }
 
 export function saetze(t, alt) {
-  if (alt) return ['Terrarion meldet sich nicht.', t.stand ? `Die Werte sind von ${new Date(t.stand * 1000).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}.` : 'Die Werte sind alt.'];
+  if (alt) return ['Terrarion meldet sich nicht.', t.stand ? `Die Werte sind von ${new Date(t.stand * 1000).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })}.` : 'Die Werte sind alt.'];
   const fehler = t.alarme.find((a) => a.stufe === 'err');
   if (fehler) return ['Im Terrarium stimmt etwas nicht.', fehler.text];
   const pause = t.lampen.filter((l) => l.quelle === 'heat' && l.modus === 'auto');

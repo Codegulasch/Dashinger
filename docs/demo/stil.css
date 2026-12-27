@@ -418,3 +418,11 @@ audio { display: none; } .spur { width: 100%; margin: 6px 0 0; accent-color: var
   .mit-extra .nav .mehrblatt a { display: flex; }
 }
 @media (max-width: 374px) { .nav { padding-left: 2px; padding-right: 2px; font-size: 11px; } .mehr > button { font-size: 11px !important; } .symbol { width: 44px; } }
+
+/* Wandtablet: nachts abgedunkelt, die erste Berührung weckt nur */
+.abgedunkelt { position: fixed; inset: 0; z-index: 90; width: 100%; height: 100%; background: rgba(0, 0, 0, .88); border: 0; }
+.kalender .tagzeile { margin: 0; padding: 12px 0 0; font-size: 13px; font-weight: 600; opacity: .65; }
+.kalender .termin { padding: 8px 0; }
+.kalender .termin i { flex: none; width: 4px; align-self: stretch; border-radius: 2px; margin-right: 2px; }
+.hin.wichtig { border-left: 4px solid #e8b800; }
+.hin .weg { margin-left: auto; font-size: 22px; opacity: .5; }

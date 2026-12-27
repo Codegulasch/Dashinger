@@ -1,4 +1,5 @@
-import { html, useState, useEffect, useRef, useMemo } from '../lib/preact-htm.js';
+import { useState, useEffect, useRef, useMemo } from '../lib/preact-htm.js';
+import { html } from './sprache.js';
 import { kw, wattText } from './kern.js';
 import { landschaft, haus, vorrat, mix } from './haus.js';
 import { jahreszeit, KLAR, wolken, niederschlag, nebel, sichtbar } from './wetterbild.js';

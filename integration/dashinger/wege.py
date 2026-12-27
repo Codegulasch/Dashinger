@@ -19,8 +19,8 @@ ANFRAGE = ("Content-Type", "Accept", "If-None-Match", "X-Dashinger")
 ANTWORT = ("Content-Type", "Cache-Control", "ETag", "Content-Security-Policy", "Content-Disposition", "X-Content-Type-Options", "Referrer-Policy")
 RICHTLINIE = "default-src 'self'; style-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'"
 
-SEITE = """<!doctype html>
-<html lang="de"><head><meta charset="utf-8">
+VORLAGE = """<!doctype html>
+<html lang="{sprache}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Dashinger">
@@ -29,9 +29,17 @@ SEITE = """<!doctype html>
 <link rel="stylesheet" href="stil.css">
 <title>Dashinger</title></head>
 <body><main class="seite himmel schmal anmeldung"><h1 class="titel">Dashinger.</h1>
-<p class="still" id="text">Melde dich mit deinem Home-Assistant-Konto an.</p>
-<button class="knopf voll" id="los">Anmelden</button></main>
+<p class="still" id="text">{text}</p>
+<button class="knopf voll" id="los">{knopf}</button></main>
 <script src="anmeldung.js"></script></body></html>"""
+
+
+def _seite(request: web.Request) -> str:
+    """Die Anmeldeseite in der Sprache des Browsers."""
+    if request.headers.get("Accept-Language", "de").lower().startswith("de"):
+        return VORLAGE.format(sprache="de", text="Melde dich mit deinem Home-Assistant-Konto an.", knopf="Anmelden")
+    return VORLAGE.format(sprache="en", text="Sign in with your Home Assistant account.", knopf="Sign in")
+
 
 # Der übliche Anmeldeweg von Home Assistant. Die Schlüssel werden nur kurz gebraucht und gleich widerrufen.
 SKRIPT = """'use strict';
@@ -39,6 +47,7 @@ SKRIPT = """'use strict';
   const basis = location.origin + '/api/dashinger/', kunde = location.origin + '/';
   const text = document.getElementById('text'), los = document.getElementById('los');
   const frage = new URLSearchParams(location.search);
+  const de = document.documentElement.lang === 'de';
   los.onclick = () => {
     const stand = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
     localStorage.setItem('dashinger-stand', stand);
@@ -49,7 +58,7 @@ SKRIPT = """'use strict';
   history.replaceState(null, '', basis);
   if (frage.get('state') !== localStorage.getItem('dashinger-stand')) return;
   localStorage.removeItem('dashinger-stand');
-  los.hidden = true; text.textContent = 'Einen Moment …';
+  los.hidden = true; text.textContent = de ? 'Einen Moment …' : 'One moment …';
   try {
     const a = await fetch('/auth/token', { method: 'POST', body: new URLSearchParams({ grant_type: 'authorization_code', code, client_id: kunde }) });
     if (!a.ok) throw new Error();
@@ -59,7 +68,7 @@ SKRIPT = """'use strict';
     if (!b.ok) throw new Error();
     location.replace(basis);
   } catch {
-    los.hidden = false; text.textContent = 'Das hat nicht geklappt. Bitte noch einmal anmelden.';
+    los.hidden = false; text.textContent = de ? 'Das hat nicht geklappt. Bitte noch einmal anmelden.' : 'That did not work. Please sign in again.';
   }
 })();
 """
@@ -149,7 +158,7 @@ class Durchreichen(HomeAssistantView):
         nutzer = await _nutzer(request, daten["geheimnis"])
         if nutzer is None:
             if request.method == "GET" and path == "":
-                return web.Response(text=SEITE, content_type="text/html", headers={"Content-Security-Policy": RICHTLINIE, "Cache-Control": "no-store"})
+                return web.Response(text=_seite(request), content_type="text/html", headers={"Content-Security-Policy": RICHTLINIE, "Cache-Control": "no-store"})
             if request.method == "GET" and path == "anmeldung.js":
                 return web.Response(text=SKRIPT, content_type="text/javascript", headers={"Cache-Control": "no-store"})
             if not (request.method == "GET" and (path in OFFEN or path.startswith("schrift/"))):

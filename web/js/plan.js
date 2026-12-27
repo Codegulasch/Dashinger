@@ -1,5 +1,5 @@
 // Der Grundriss von oben: Farbton ist Temperatur, Helligkeit ist Licht.
-import { html } from '../lib/preact-htm.js';
+import { html } from './sprache.js';
 import { s, an, da, hell, dimmbar, gerName, soll, zustand, temperatur, feuchte, fensterOffen, lichtAn, grad } from './kern.js';
 import { SPALTEN, rechtecke, waende, seite, fensterSeite } from './raster.js';
 import { SYMBOLE, symbolVon } from './symbole.js';

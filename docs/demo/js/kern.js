@@ -1,23 +1,25 @@
+import { LOCALE, komma, t } from './sprache.js';
 import { useState, useEffect } from '../lib/preact-htm.js';
 import { aktiv } from './module.js';
 // ---------- gemeinsamer Zustand ----------
-export const s = { geladen: false, gesperrt: false, strom: false, config: null, verbindung: null, zustaende: {}, vorgriff: {}, meldung: '', version: '', app: false, namen: {}, vorschau: null, solasi: null, solasiVerlauf: null, ungesichert: false, update: null, neuLaden: false, druck: null, terrarium: null, wetter: null, telefon: null, medien: [] };
+export const s = { alt: 0, hinweise: [], geladen: false, gesperrt: false, strom: false, config: null, verbindung: null, zustaende: {}, vorgriff: {}, meldung: '', version: '', app: false, namen: {}, vorschau: null, solasi: null, solasiVerlauf: null, ungesichert: false, update: null, neuLaden: false, druck: null, terrarium: null, wetter: null, telefon: null, medien: [] };
 const leser = new Set();
 let fassung = 0;
 export const neu = () => { fassung++; leser.forEach((f) => f()); };
 export function useStand() { const [, f] = useState(0), gesehen = fassung; useEffect(() => { const g = () => f((n) => n + 1); leser.add(g); /* Änderung zwischen Zeichnen und Anmelden nicht verpassen */ if (fassung !== gesehen) g(); return () => leser.delete(g); }, []); return s; }
 let uhr;
-export function melden(text) { s.meldung = text; neu(); clearTimeout(uhr); uhr = setTimeout(() => { s.meldung = ''; neu(); }, 5000); }
+export function melden(text) { s.meldung = t(text); neu(); clearTimeout(uhr); uhr = setTimeout(() => { s.meldung = ''; neu(); }, 5000); }
 
 export async function anfrage(weg, methode = 'GET', daten) {
   let r;
+  if (s.alt && methode !== 'GET' && weg !== 'anmelden') throw new Error(t('Die Werte werden noch aktualisiert. Gleich noch einmal versuchen.'));
   const datei = typeof Blob !== 'undefined' && daten instanceof Blob;
-  try { r = await fetch('api/' + weg, { method: methode, headers: methode === 'GET' ? {} : { 'Content-Type': datei ? 'application/zip' : 'application/json', 'X-Dashinger': '1' }, body: datei ? daten : daten && JSON.stringify(daten) }); } catch { throw new Error('Dashinger ist gerade nicht erreichbar.'); }
-  let j; try { j = await r.json(); } catch { throw new Error('Unerwartete Antwort. Ist die Anmeldung davor abgelaufen?'); }
+  try { r = await fetch('api/' + weg, { method: methode, headers: methode === 'GET' ? {} : { 'Content-Type': datei ? 'application/zip' : 'application/json', 'X-Dashinger': '1' }, body: datei ? daten : daten && JSON.stringify(daten) }); } catch { throw new Error(t('Dashinger ist gerade nicht erreichbar.')); }
+  let j; try { j = await r.json(); } catch { throw new Error(t('Unerwartete Antwort. Ist die Anmeldung davor abgelaufen?')); }
   // Über die Adresse von Home Assistant zeigt ein neues Laden dort die Anmeldung.
-  if (r.status === 401 && j.anmelden) { location.reload(); throw new Error(j.fehler); }
-  if (r.status === 401 && weg !== 'anmelden') { s.gesperrt = true; neu(); }
-  if (!r.ok) throw new Error(j.fehler || 'Das hat nicht geklappt.');
+  if (r.status === 401 && j.anmelden) { location.reload(); throw new Error(t(j.fehler)); }
+  if (r.status === 401 && weg !== 'anmelden') { s.gesperrt = true; vergessen(); neu(); }
+  if (!r.ok) throw new Error(t(j.fehler || 'Das hat nicht geklappt.'));
   return j;
 }
 // Nach einem Versionswechsel lädt jedes offene Gerät neu, außer es liegen ungespeicherte Änderungen vor.
@@ -25,29 +27,61 @@ export function nachladen() { if (s.neuLaden && !s.ungesichert) location.reload(
 function uebernehmen(d) {
   if (d.config) {
     if (s.version && d.version && d.version !== s.version) { s.neuLaden = true; if (s.ungesichert) setTimeout(() => melden('Dashinger wurde aktualisiert. Nach dem Speichern lädt die Seite neu.'), 0); else setTimeout(nachladen, 0); }
-    s.config = d.config; s.version = d.version; s.app = d.app === true; s.geladen = true;
+    s.config = d.config; s.version = d.version; s.app = d.app === true; s.geladen = true; s.alt = 0;
   }
   if (d.update) s.update = d.update;
   if (d.druck) s.druck = d.druck;
   if ('wetter' in d) s.wetter = d.wetter;
   if ('telefon' in d) s.telefon = d.telefon;
   if (d.medien) s.medien = d.medien;
+  if (d.hinweise) s.hinweise = d.hinweise;
   if ('terrarium' in d) s.terrarium = d.terrarium;
   if (d.verbindung) s.verbindung = d.verbindung;
   if ('solasi' in d) s.solasi = d.solasi;
   if (d.solasiVerlauf) s.solasiVerlauf = d.solasiVerlauf;
   if (d.zustaende) { s.zustaende = d.config ? d.zustaende : { ...s.zustaende, ...d.zustaende }; for (const id of Object.keys(d.zustaende)) if (s.vorgriff[id] && passt(s.vorgriff[id], d.zustaende[id])) delete s.vorgriff[id]; }
-  neu();
+  merken(); neu();
 }
-let quelle = null, spaeter;
-export async function verbinden() {
-  clearTimeout(spaeter); quelle?.close();
-  try { uebernehmen(await anfrage('alles')); s.gesperrt = false; } catch (e) { s.strom = false; neu(); if (!s.gesperrt) spaeter = setTimeout(verbinden, 3000); return; }
+
+// ---------- letzter Stand: beim Öffnen sofort da, bis der neue kommt ----------
+const ABLAGE = 'dashinger.stand', FELDER = ['config', 'version', 'app', 'verbindung', 'zustaende', 'druck', 'wetter', 'terrarium', 'solasi', 'medien', 'hinweise'];
+// Nur mit Version im Pfad, also nicht in der Vorschau. Ein Stand aus einer anderen Version wird verworfen.
+const DIESE = /\/v\/([^/]+)\//.exec(import.meta.url)?.[1];
+let merkUhr, stumm = false;
+function sichern() { clearTimeout(merkUhr); merkUhr = null; if (!DIESE || stumm || s.alt || !s.geladen || s.gesperrt) return; try { localStorage.setItem(ABLAGE, JSON.stringify({ zeit: Date.now(), ...Object.fromEntries(FELDER.map((f) => [f, s[f]])) })); } catch { /* voll oder gesperrt: dann eben ohne */ } }
+function merken() { stumm = false; merkUhr ??= setTimeout(sichern, 2000); }
+function vergessen() { stumm = true; try { localStorage.removeItem(ABLAGE); } catch { /* nichts da */ } }
+function erinnern() {
+  if (!DIESE) return;
+  try { const d = JSON.parse(localStorage.getItem(ABLAGE)); if (d?.version !== DIESE || !d.config || !d.verbindung) return; for (const f of FELDER) if (d[f] !== undefined) s[f] = d[f]; s.alt = d.zeit; s.geladen = true; } catch { /* unlesbar */ }
+}
+erinnern();
+
+// ---------- Datenstrom ----------
+// Handys kappen die Verbindung im Hintergrund, ohne dass die Seite es merkt. Deshalb zählt, wann zuletzt etwas kam.
+let quelle = null, spaeter, zuletzt = 0, weg_seit = 0;
+const STILL = 25000;
+export function verbinden() {
+  clearTimeout(spaeter); quelle?.close(); zuletzt = Date.now();
   const q = quelle = new EventSource('api/strom');
-  q.onmessage = (m) => { s.strom = true; uebernehmen(JSON.parse(m.data)); };
-  q.onerror = () => { if (quelle !== q) return; s.strom = false; neu(); q.close(); spaeter = setTimeout(verbinden, 2000); };
+  q.onmessage = (m) => { if (quelle !== q) return; zuletzt = Date.now(); const d = JSON.parse(m.data), stand = !s.strom; s.strom = true; s.gesperrt = false; if (d.puls) { if (stand) neu(); return; } uebernehmen(d); };
+  q.onerror = () => { if (quelle !== q) return; s.strom = false; neu(); q.close(); spaeter = setTimeout(nachsehen, 1500); };
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !s.gesperrt && (!s.strom || quelle?.readyState !== 1)) verbinden(); });
+// Warum kam nichts? Die Abfrage nennt den Grund, etwa eine abgelaufene Anmeldung.
+async function nachsehen() {
+  try { uebernehmen(await anfrage('alles')); s.gesperrt = false; verbinden(); } catch { s.strom = false; neu(); if (!s.gesperrt) spaeter = setTimeout(nachsehen, 3000); }
+}
+function aufwachen() {
+  if (document.hidden || s.gesperrt) return;
+  const pause = Date.now() - zuletzt;
+  if (pause > STILL && s.geladen && !s.alt) { s.alt = zuletzt; neu(); }
+  if (!s.strom || quelle?.readyState !== 1 || pause > 12000 || (weg_seit && Date.now() - weg_seit > 3000)) verbinden();
+  weg_seit = 0;
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) { weg_seit = Date.now(); sichern(); } else aufwachen(); });
+addEventListener('pageshow', (e) => { if (e.persisted) aufwachen(); });
+addEventListener('online', () => { if (!s.gesperrt) verbinden(); });
+setInterval(() => { if (!document.hidden && !s.gesperrt && s.strom && Date.now() - zuletzt > STILL) { s.strom = false; neu(); verbinden(); } }, 5000);
 
 export async function geraete() { const l = await anfrage('entitaeten'); s.namen = Object.fromEntries(l.map((g) => [g.id, g.name])); return l; }
 // Entwurf eines Einstellungsteils. Ändert ein anderes Gerät denselben Teil, wird nichts überschrieben.
@@ -55,8 +89,8 @@ export function useEntwurf(teil) {
   useStand();
   const [e, setE] = useState(null), jetzt = JSON.stringify(s.config[teil]), d = e ? e.d : s.config[teil], anders = Boolean(e) && JSON.stringify(e.d) !== jetzt;
   useUngesichert(anders);
-  return { d, anders, pruefen: () => { if (e && e.von !== jetzt) throw new Error('Inzwischen wurde das auf einem anderen Gerät geändert. Bitte verwerfen und noch einmal bearbeiten.'); }, setzen: (neuer) => setE({ d: neuer, von: e ? e.von : jetzt }), verwerfen: () => setE(null), sichern: async (fertig = (x) => x) => {
-    if (e && e.von !== jetzt) throw new Error('Inzwischen wurde das auf einem anderen Gerät geändert. Bitte verwerfen und noch einmal bearbeiten.');
+  return { d, anders, pruefen: () => { if (e && e.von !== jetzt) throw new Error(t('Inzwischen wurde das auf einem anderen Gerät geändert. Bitte verwerfen und noch einmal bearbeiten.')); }, setzen: (neuer) => setE({ d: neuer, von: e ? e.von : jetzt }), verwerfen: () => setE(null), sichern: async (fertig = (x) => x) => {
+    if (e && e.von !== jetzt) throw new Error(t('Inzwischen wurde das auf einem anderen Gerät geändert. Bitte verwerfen und noch einmal bearbeiten.'));
     await speichern({ [teil]: fertig(d) }); setE(null);
   } };
 }
@@ -100,10 +134,10 @@ export const lichtAn = (r) => r.licht.some(an);
 export const fensterOffen = (r) => r.fenster.some(an);
 export const temperatur = (r) => { const w = r.temperatur.map(zahl).concat(r.heizung.map((id) => (da(id) ? s.zustaende[id].a.current_temperature : null))).filter((x) => x != null); return w.length ? w[0] : null; };
 export const feuchte = (r) => r.feuchte.map(zahl).find((x) => x != null) ?? null;
-export const grad = (n) => (n == null ? '' : n.toFixed(1).replace('.', ',') + '°');
-export const wattText = (w) => (w == null ? '–' : Math.round(w).toLocaleString('de-DE').replace('-', '−') + ' W');
-export const kwh = (n) => (n == null ? '–' : n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
-export const kw = (w) => (w == null ? '–' : (Math.abs(w) < 950 ? Math.round(w) + ' W' : (w / 1000).toFixed(1).replace('.', ',') + ' kW'));
+export const grad = (n) => (n == null ? '' : komma(n.toFixed(1)) + '°');
+export const wattText = (w) => (w == null ? '–' : Math.round(w).toLocaleString(LOCALE).replace('-', '−') + ' W');
+export const kwh = (n) => (n == null ? '–' : n.toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+export const kw = (w) => (w == null ? '–' : (Math.abs(w) < 950 ? Math.round(w) + ' W' : komma((w / 1000).toFixed(1)) + ' kW'));
 export const heizText = (id) => { const z = s.zustaende[id]; if (tot(z)) return 'nicht erreichbar'; if (z.z === 'off') return 'aus'; const x = { heating: 'heizt', preheating: 'heizt vor', idle: 'hält', off: 'hält', cooling: 'kühlt', drying: 'entfeuchtet', fan: 'lüftet' }[z.a.hvac_action]; return x || ''; };
 export const kopie = (x) => JSON.parse(JSON.stringify(x));
 

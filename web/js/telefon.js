@@ -1,4 +1,5 @@
-import { html, useState, useEffect, useRef } from '../lib/preact-htm.js';
+import { useState, useEffect, useRef } from '../lib/preact-htm.js';
+import { html, LOCALE } from './sprache.js';
 import { useStand, anfrage, melden, speichern } from './kern.js';
 import { Uhr, Schalter, Rueckfrage } from './teile.js';
 
@@ -14,7 +15,7 @@ export function tagName(z, jetzt) {
   if (t === heuteText(jetzt)) return 'Heute';
   if (t === heuteText(new Date(jetzt).setDate(new Date(jetzt).getDate() - 1))) return 'Gestern';
   const d = new Date(z), alter = (jetzt - d) / 864e5;
-  return d.toLocaleDateString('de-DE', alter < 6 ? { weekday: 'long' } : { day: 'numeric', month: 'long' });
+  return d.toLocaleDateString(LOCALE, alter < 6 ? { weekday: 'long' } : { day: 'numeric', month: 'long' });
 }
 const dauer = (min) => (min > 0 ? min + ' Min.' : '');
 // Verpasst und seitdem weder gesprochen noch zurückgerufen
@@ -65,7 +66,7 @@ function Nachrichten({ t, jetzt }) {
 }
 
 function Box({ t }) {
-  const [wartet, setWartet] = useState(false), mbit = (n) => n.toLocaleString('de-DE', { maximumFractionDigits: n < 10 ? 1 : 0 });
+  const [wartet, setWartet] = useState(false), mbit = (n) => n.toLocaleString(LOCALE, { maximumFractionDigits: n < 10 ? 1 : 0 });
   if (!t.internet && !t.gast) return null;
   const gast = async () => { setWartet(true); try { await anfrage('telefon/gast', 'POST', { an: !t.gast.an }); } catch (e) { melden(e.message); } setWartet(false); };
   return html`<section class="block"><div class="btitel"><h2>FRITZ!Box</h2></div><div class="karte liste">

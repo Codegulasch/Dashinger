@@ -1,5 +1,6 @@
 // Erste Einrichtung: Räume aus Home Assistant übernehmen, Module wählen, fertig.
-import { html, useState, useEffect } from '../lib/preact-htm.js';
+import { useState, useEffect } from '../lib/preact-htm.js';
+import { html } from './sprache.js';
 import { useStand, anfrage, speichern, melden, modul, vonHand } from './kern.js';
 import { Energieschritt, hatVorschlag } from './energieschritt.js';
 import { Module, Sicherung } from './einstellungen.js';

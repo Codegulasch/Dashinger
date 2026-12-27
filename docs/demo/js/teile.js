@@ -1,4 +1,5 @@
-import { html, useState, useEffect, useRef } from '../lib/preact-htm.js';
+import { useState, useEffect, useRef } from '../lib/preact-htm.js';
+import { html, LOCALE } from './sprache.js';
 import { useStand, geraete, an, da, hell, dimmbar, gerName, schalten } from './kern.js';
 
 export const Schalter = ({ an: ein, name, aus, klasse = "", ...rest }) => html`<button type="button" class=${"schalter " + klasse} role="switch" aria-checked=${ein ? 'true' : 'false'} aria-label=${name} disabled=${aus} ...${rest}><i></i></button>`;
@@ -17,7 +18,7 @@ export const GeraetZeile = ({ id, name }) => {
     <${Schalter} an=${ein} name=${name} aus=${!ok} onClick=${() => schalten(id, !ein)} /></div>`;
 };
 
-const BEREICHE = { licht: ['light', 'switch', 'input_boolean'], schalter: ['switch', 'input_boolean', 'light', 'fan'], heizung: ['climate'], fenster: ['binary_sensor'], temperatur: ['sensor'], feuchte: ['sensor'], leistung: ['sensor'], prozent: ['sensor', 'input_number', 'number'], energie: ['sensor', 'input_number', 'number'], wasser: ['sensor', 'input_number', 'number'], muell: ['calendar', 'sensor'], medien: ['media_player'], alles: null };
+const BEREICHE = { licht: ['light', 'switch', 'input_boolean'], schalter: ['switch', 'input_boolean', 'light', 'fan'], heizung: ['climate'], fenster: ['binary_sensor'], temperatur: ['sensor'], feuchte: ['sensor'], leistung: ['sensor'], prozent: ['sensor', 'input_number', 'number'], energie: ['sensor', 'input_number', 'number'], wasser: ['sensor', 'input_number', 'number'], muell: ['calendar', 'sensor'], kalender: ['calendar'], medien: ['media_player'], alles: null };
 const passend = {
   fenster: (g) => ['window', 'door', 'opening', 'garage_door'].includes(g.klasse), temperatur: (g) => g.klasse === 'temperature' || /°/.test(g.einheit), feuchte: (g) => g.klasse === 'humidity',
   muell: (g) => g.id.startsWith('calendar.') || /muell|müll|abfall|waste|tonne|leerung|abholung/i.test(g.id + ' ' + g.name),
@@ -53,7 +54,7 @@ export function Auswahl({ titel, art, gewaehlt, einzeln, hinweis = '', fertig, z
 export function Uhr() {
   const [t, setT] = useState(new Date());
   useEffect(() => { const u = setInterval(() => setT(new Date()), 5000); return () => clearInterval(u); }, []);
-  return html`<span><b>${t.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</b> ${t.toLocaleDateString('de-DE', { weekday: 'long' })}</span>`;
+  return html`<span><b>${t.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })}</b> ${t.toLocaleDateString(LOCALE, { weekday: 'long' })}</span>`;
 }
 export const Zugeordnet = ({ name, ids, art, einzeln, hinweis, setzen, leer = 'nichts' }) => {
   const [auf, setAuf] = useState(false); useStand();

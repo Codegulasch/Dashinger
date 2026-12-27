@@ -1,4 +1,5 @@
-import { html, useState, useEffect, useRef } from '../lib/preact-htm.js';
+import { useState, useEffect, useRef } from '../lib/preact-htm.js';
+import { html } from './sprache.js';
 import { useStand, anfrage, melden, speichern, useEntwurf, alleRaeume, lichtAn, fensterOffen, feuchte, grad, kopie, an, da, gerName, haName, heizen, heizText, soll, zustand } from './kern.js';
 import { Uhr, GeraetZeile, Zugeordnet, Schalter } from './teile.js';
 import { SPALTEN, MIN_B, MIN_H, MAX_RAUM_H, rechtecke, mangel, geaendert, versuchen, freierPlatz, anbauPlatz, zeilen } from './raster.js';

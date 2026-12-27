@@ -1,5 +1,6 @@
 // Musik und Medien: alles, was Home Assistant als Player kennt.
-import { html, useState, useEffect, useRef } from '../lib/preact-htm.js';
+import { useState, useEffect, useRef } from '../lib/preact-htm.js';
+import { html } from './sprache.js';
 import { useStand, anfrage, melden, speichern, modul, neu, s as stand } from './kern.js';
 import { Uhr, Schalter, Regler } from './teile.js';
 

@@ -9,9 +9,11 @@ import * as solasi from './solasi.js';
 import { verschluesseln, stimmt, ausweis, gueltig, keks } from './zugang.js';
 import { Aktualisierung } from './update.js';
 import * as muellKunde from './muell.js';
+import { Kalender } from './kalender.js';
+import { Hinweise } from './hinweise.js';
 import * as druck from './druck.js';
 import * as terrarium from './terrarium.js';
-import { Wetter } from './wetter.js';
+import { Wetter, quelle as wetterQuelle } from './wetter.js';
 import { Statistik, SCHRITTE } from './statistik.js';
 import { Telefon } from './telefon.js';
 import { FritzFehler, adresseVon } from './fritz.js';
@@ -62,7 +64,7 @@ let gebraucht = speicher.gebraucht();
 const alleZustaende = () => Object.fromEntries([...gebraucht].map((id) => [id, knapp(id)]));
 const verbindung = () => ({ eingerichtet: Boolean(heim().token), verbunden: ha.verbunden, fehler: ha.fehler, ort: ha.ort });
 const solasiTeil = () => ({ solasi: solasi.lesen(ha.zustaende), solasiVerlauf: solasi.verlauf(ha.zustaende) });
-const gesamt = () => ({ app: APP, version: VERSION, config: speicher.oeffentlich(), verbindung: verbindung(), zustaende: alleZustaende(), update: update.kurz(), druck: druckTeil(), terrarium: terrariumTeil(), wetter: wetterTeil(), telefon: an('telefon') ? telefon.lesen() : null, medien: an('medien') ? medien.lesen() : [], ...solasiTeil() });
+const gesamt = () => ({ app: APP, version: VERSION, config: speicher.oeffentlich(), verbindung: verbindung(), zustaende: alleZustaende(), update: update.kurz(), druck: druckTeil(), terrarium: terrariumTeil(), wetter: wetterTeil(), telefon: an('telefon') ? telefon.lesen() : null, medien: an('medien') ? medien.lesen() : [], hinweise: hinweise.lesen(), ...solasiTeil() });
 
 const melden = (daten) => { const s = `data: ${JSON.stringify(daten)}\n\n`; for (const r of zuhoerer) if (!r.writableEnded) r.write(s); };
 let geaendert = new Set(), sammeln = null;
@@ -169,9 +171,8 @@ ha.on('zustand', (id) => {
   sammeln ??= setTimeout(() => { melden({ zustaende: Object.fromEntries([...geaendert].map((x) => [x, knapp(x)])) }); geaendert = new Set(); sammeln = null; }, 200);
 });
 ha.on('verbindung', () => { verwalter = null; medien.getrennt(); if (ha.verbunden) { medien.planen(); kameraFuer = ''; druckPlanen(); verwalterFragen(); wetter.auffrischen(); } console.log(ha.verbunden ? 'Mit Home Assistant verbunden.' : `Home Assistant: ${ha.fehler || 'getrennt'}`); melden({ verbindung: verbindung(), zustaende: alleZustaende(), druck: druckTeil(), terrarium: terrariumTeil(), wetter: wetterTeil(), medien: an('medien') ? medien.lesen() : [], ...solasiTeil() }); });
-setInterval(() => { for (const r of zuhoerer) r.write(': da\n\n'); }, 25000).unref();
 
-const speichern = (teil) => { speicher.aendern(teil); gebraucht = speicher.gebraucht(); verlaufAblage = null; muellAblage = null; if (teil.verbrauch) statistik.vergessen(); if (teil.wetter) wetter.auffrischen(true); melden(gesamt()); return { stand: speicher.daten.stand }; };
+const speichern = (teil) => { speicher.aendern(teil); gebraucht = speicher.gebraucht(); verlaufAblage = null; muellAblage = null; kalender.vergessen(); hinweise.vergessen(); if (teil.verbrauch) statistik.vergessen(); if (teil.wetter) wetter.auffrischen(true); melden(gesamt()); return { stand: speicher.daten.stand }; };
 
 // ---------- Aktionen ----------
 const bereich = (id) => id.split('.')[0];
@@ -310,6 +311,13 @@ async function muell() {
   return { heute, tage: m.tage, termine: muellKunde.zusammenfassen([...aus, ...sensoren]) };
 }
 
+// ---------- Kalender und Hinweise ----------
+const kalender = Kalender({ ha, wahl: () => speicher.daten.kalender });
+const hinweise = Hinweise({ ha, daten: { an }, ordner: DATEN, config: () => speicher.daten, muell, melden: (d) => melden(d), wetterQuelle: () => wetterQuelle(ha.zustaende, speicher.daten.wetter.quelle) });
+setInterval(() => { hinweise.pruefen().catch((e) => console.error('Hinweise: ' + e.message)); }, 15000).unref();
+// Die Dienste der Art notify, die eine Nachricht annehmen: vor allem die Handys mit der Home-Assistant-App.
+const mitteilungsziele = async () => { try { const alle = await ha.senden({ type: 'get_services' }); return Object.keys(alle?.notify || {}).filter((n) => !['send_message', 'persistent_notification'].includes(n)).sort(); } catch (e) { throw new Fehler(502, e.message); } };
+
 // ---------- Handy und Tablet ----------
 const fernStand = async () => {
   const k = ha.verbunden ? await ha.senden({ type: 'get_config' }).catch(() => null) : null;
@@ -319,7 +327,7 @@ const fernStand = async () => {
 // ---------- Schnittstelle ----------
 const adresse = (url) => { try { wsAdresse(url); return new URL(url).href.replace(/\/+$/, ''); } catch (e) { throw new Fehler(400, e.code === 'ERR_INVALID_URL' ? 'Das ist keine gültige Adresse.' : e.message); } };
 let fehlversuche = [];
-const TEILE = { medien: pruefen.medien, kacheln: pruefen.kacheln, eingerichtet: pruefen.eingerichtet, module: pruefen.module, haus: pruefen.haus, namen: pruefen.namen, symbole: pruefen.symbole, muell: pruefen.muell, druck: pruefen.druck, terrarium: pruefen.terrarium, verbrauch: pruefen.verbrauch, telefon: pruefen.telefon, speichernamen: pruefen.speichernamen, energie: pruefen.energie, start: pruefen.start, energieseite: pruefen.energieseite, darstellung: pruefen.darstellung, wetter: pruefen.wetter };
+const TEILE = { medien: pruefen.medien, kacheln: pruefen.kacheln, eingerichtet: pruefen.eingerichtet, module: pruefen.module, haus: pruefen.haus, namen: pruefen.namen, symbole: pruefen.symbole, muell: pruefen.muell, druck: pruefen.druck, terrarium: pruefen.terrarium, verbrauch: pruefen.verbrauch, telefon: pruefen.telefon, speichernamen: pruefen.speichernamen, energie: pruefen.energie, start: pruefen.start, energieseite: pruefen.energieseite, kalender: pruefen.kalender, hinweise: pruefen.hinweise, darstellung: pruefen.darstellung, wetter: pruefen.wetter };
 
 const wege = {
   'GET /api/alles': () => gesamt(),
@@ -333,6 +341,10 @@ const wege = {
   'GET /api/entitaeten': () => [...ha.zustaende.values()].map((z) => ({ id: z.entity_id, name: z.attributes?.friendly_name || z.entity_id, klasse: z.attributes?.device_class || '', einheit: z.attributes?.unit_of_measurement || '', z: z.state })).sort((a, b) => a.name.localeCompare(b.name, 'de')),
   'GET /api/verlauf': (_, url) => verlauf(Number(url.searchParams.get('von'))),
   'GET /api/muell': () => muell(),
+  'GET /api/kalender': async () => { brauche('kalender'); try { return await kalender.lesen(); } catch (e) { throw e instanceof Fehler ? e : new Fehler(502, e.message); } },
+  'GET /api/hinweise/ziele': mitteilungsziele,
+  'POST /api/hinweise/weg': ({ id }) => { hinweise.weg(String(id)); return { ok: true }; },
+  'POST /api/hinweise/probe': async () => { if (!speicher.daten.hinweise.push.length) throw new Fehler(400, 'Zuerst ein Gerät für Mitteilungen wählen und speichern.'); try { return { anzahl: await hinweise.probe() }; } catch (e) { throw new Fehler(502, e.message); } },
   'GET /api/bereiche': async () => { try { return await vorschlag(ha); } catch (e) { throw new Fehler(502, e.message); } },
   'GET /api/statistik': statistikLesen,
   'POST /api/telefon/verbinden': telefonVerbinden,
@@ -407,17 +419,19 @@ const roh = (anfrage, max) => new Promise((ja, nein) => {
 const json = (antwort, code, daten) => { antwort.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); antwort.end(JSON.stringify(daten)); };
 
 const TYPEN = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8' };
-// Die Startseite nennt ihre Dateien mit der Version im Pfad. So kann nach einem Update kein Zwischenspeicher alte und neue mischen.
-const STARTSEITE = Buffer.from(fs.readFileSync(path.join(WEB, 'index.html'), 'utf8').replace(/(src|href)="(js|schrift|stil\.css)/g, `$1="v/${VERSION}/$2`));
+// Die Startseite nennt ihre Dateien mit der Version im Pfad. So kann nach einem Update kein Zwischenspeicher alte und neue mischen,
+// und der Browser darf sie behalten, ohne nachzufragen. Alle Module stehen gleich vorne, sonst lädt er sie nacheinander.
+const VORAB = [...fs.readdirSync(path.join(WEB, 'js')).filter((n) => n.endsWith('.js') && n !== 'app.js').map((n) => 'js/' + n), 'lib/preact-htm.js'].map((n) => `<link rel="modulepreload" href="v/${VERSION}/${n}">`).join('\n');
+const STARTSEITE = Buffer.from(fs.readFileSync(path.join(WEB, 'index.html'), 'utf8').replace(/(src|href)="(js|schrift|stil\.css)/g, `$1="v/${VERSION}/$2`).replace('</head>', VORAB + '\n</head>'));
 function datei(anfrage, antwort, pfad) {
   if (pfad === '/' || pfad === '/index.html') { antwort.writeHead(200, { 'Content-Type': TYPEN['.html'], 'Content-Length': STARTSEITE.length, 'Cache-Control': 'no-store' }); return antwort.end(anfrage.method === 'HEAD' ? undefined : STARTSEITE); }
-  const v = /^\/v\/([^/]+)(\/.+)$/.exec(pfad);
+  const v = /^\/v\/([^/]+)(\/.+)$/.exec(pfad), fest = Boolean(v);
   if (v) { if (v[1] !== VERSION) return json(antwort, 404, { fehler: 'Diese Version läuft nicht mehr.' }); pfad = v[2]; }
   let voll; try { voll = path.join(WEB, path.normalize('/' + decodeURIComponent(pfad === '/' ? 'index.html' : pfad))); } catch { return json(antwort, 400, { fehler: 'Ungültiger Pfad.' }); }
   const typ = TYPEN[path.extname(voll)];
   if (!voll.startsWith(WEB + path.sep) || !typ || !fs.existsSync(voll)) return json(antwort, 404, { fehler: 'Nicht gefunden.' });
   const s = fs.statSync(voll), marke = `"${s.size.toString(36)}-${Math.round(s.mtimeMs).toString(36)}"`;
-  antwort.setHeader('ETag', marke); antwort.setHeader('Cache-Control', 'no-cache');
+  antwort.setHeader('ETag', marke); antwort.setHeader('Cache-Control', fest ? 'private, max-age=31536000, immutable' : 'no-cache');
   if (anfrage.headers['if-none-match'] === marke) { antwort.writeHead(304); return antwort.end(); }
   antwort.writeHead(200, { 'Content-Type': typ, 'Content-Length': s.size });
   return fs.createReadStream(voll).pipe(antwort);
@@ -477,7 +491,8 @@ server.listen(PORT, () => console.log(`Dashinger ${VERSION} läuft auf Port ${PO
 if (!APP) update.taeglich();
 fern.auffrischen();
 // Ein Lebenszeichen, damit Tunnel und Proxys den ruhenden Datenstrom nicht kappen.
-setInterval(() => { for (const r of zuhoerer) if (!r.writableEnded) r.write(':\n\n'); }, 30000).unref();
+// Als echte Nachricht, nicht als Kommentar: daran merkt auch die Seite, ob die Verbindung noch lebt.
+setInterval(() => melden({ puls: Date.now() }), 10000).unref();
 telefon.starten();
 if (heim().token) ha.starten(heim().url, heim().token);
 for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { ha.stoppen(); telefon.stoppen(); for (const r of zuhoerer) r.end(); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 2000).unref(); });

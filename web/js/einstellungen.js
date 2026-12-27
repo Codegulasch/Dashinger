@@ -1,4 +1,5 @@
-import { html, useState, useEffect } from '../lib/preact-htm.js';
+import { useState, useEffect } from '../lib/preact-htm.js';
+import { html, LOCALE, t } from './sprache.js';
 import { BAUFORMEN, bauform } from './druckerbild.js';
 import { useStand, anfrage, speichern, melden, gerName, alleRaeume, mitSolasi, useEntwurf, useUngesichert, kurznamen, modul } from './kern.js';
 import { Erweiterungen } from './erweiterungen.js';
@@ -9,6 +10,7 @@ import { TelefonEinstellungen } from './telefon.js';
 import { Unterwegs } from './unterwegs.js';
 import { MedienEinstellungen, sichtbar } from './medien.js';
 import { KachelEinstellungen } from './kacheln.js';
+import { DiesesGeraet, KalenderSeite, HinweiseSeite } from './mehr.js';
 import { Uhr, Schalter, Zugeordnet, Pfeile, Rueckfrage } from './teile.js';
 
 export function Verbinden({ erst }) {
@@ -36,12 +38,15 @@ function gruppen(s) {
       ['kacheln', 'Eigene Kacheln', s.config.kacheln.length ? `${s.config.kacheln.length} ${s.config.kacheln.length === 1 ? 'Gruppe' : 'Gruppen'}` : 'beliebige Geräte'],
       ['medien', 'Musik und Medien', s.medien.length ? `${sichtbar(s).length} ${sichtbar(s).length === 1 ? 'Gerät' : 'Geräte'}` : 'nichts gefunden'],
       ['muell', 'Müll', s.config.muell.quellen.length ? `${s.config.muell.quellen.length} ${s.config.muell.quellen.length === 1 ? 'Quelle' : 'Quellen'}` : 'nicht eingerichtet'],
+      ['kalender', 'Kalender', s.config.kalender.quellen.length ? `${s.config.kalender.quellen.length} Kalender` : 'nicht eingerichtet'],
+      ['hinweise', 'Hinweise', s.config.hinweise.push.length ? 'mit Mitteilungen' : 'auf der Startseite'],
       ['wetter', 'Wetter', s.config.wetter.quelle === 'keine' ? 'ausgeschaltet' : s.wetter?.quelle ? s.wetter.name : 'nicht gefunden'],
       ...((s.druck || []).length ? [['druck', 'Druck', `${s.druck.length - s.druck.filter((x) => s.config.druck.aus.includes(x.id)).length} Drucker`]] : []),
       ...(s.terrarium ? [['terrarium', 'Terrarium', s.config.terrarium.aus ? 'ausgeblendet' : s.terrarium.name]] : []),
       ['raeume', 'Räume', `${alleRaeume().length} Räume, ${s.config.haus.length} ${s.config.haus.length === 1 ? 'Geschoss' : 'Geschosse'}`],
       ['energie', 'Energie', mitSolasi() ? 'Werte aus SOLASI' : anzahl ? 'eigene Sensoren' : 'nicht eingerichtet']]],
     ['Dashinger', [
+      ['geraet', 'Dieses Gerät', 'Sprache, Wandtablet, Startseite'],
       ['module', 'Module', `${MODULE.filter((m) => modul(m.id)).length} von ${MODULE.length} an`],
       ...(s.app ? [['geraete', 'Handy und Tablet', 'eigene App, auch unterwegs']] : []),
       ['darstellung', 'Darstellung', ansicht[s.config.darstellung]],
@@ -51,12 +56,12 @@ function gruppen(s) {
       ['ueber', 'Über Dashinger', 'Ein Codegulasch Projekt']]]
   ];
   // Einstellungen abgeschalteter Module verschwinden
-  const gehoert = { medien: 'medien', solasi: 'energie', energie: 'energie', telefon: 'telefon', muell: 'muell', wetter: 'wetter', druck: 'druck', terrarium: 'terrarium' };
+  const gehoert = { kalender: 'kalender', medien: 'medien', solasi: 'energie', energie: 'energie', telefon: 'telefon', muell: 'muell', wetter: 'wetter', druck: 'druck', terrarium: 'terrarium' };
   return liste.map(([name, punkte]) => [name, punkte.filter(([id]) => modul(gehoert[id]) && !(s.app && id === 'update'))]).filter(([, punkte]) => punkte.length);
 }
 export function Module() {
   const s = useStand(), [laeuft, setLaeuft] = useState(false);
-  const gefunden = { medien: s.medien.length, energie: s.solasi || Object.values(s.config.energie).some((w) => Array.isArray(w) && w.length), wetter: s.wetter?.quelle, muell: s.config.muell.quellen.length, telefon: s.config.telefon.passwort, druck: s.druck?.length, terrarium: s.terrarium };
+  const gefunden = { kalender: s.config.kalender.quellen.length, medien: s.medien.length, energie: s.solasi || Object.values(s.config.energie).some((w) => Array.isArray(w) && w.length), wetter: s.wetter?.quelle, muell: s.config.muell.quellen.length, telefon: s.config.telefon.passwort, druck: s.druck?.length, terrarium: s.terrarium };
   const setzen = async (id) => { setLaeuft(true); try { await speichern({ module: { ...s.config.module, [id]: !modul(id) } }); } catch (e) { melden(e.message); } setLaeuft(false); };
   return html`<p class="still">Schalte ab, was du nicht brauchst. Zuordnungen bleiben erhalten.</p>
     <div class="liste-zeilen">${MODULE.map((m) => html`<div class="zeile" key=${m.id}><span class="name">${m.name}<span class="neben unter">${m.text}${modul(m.id) && m.id in gefunden && !gefunden[m.id] ? ' · noch nichts gefunden' : ''}</span></span><${Schalter} an=${modul(m.id)} name=${'Modul ' + m.name} aus=${laeuft} onClick=${() => setzen(m.id)} /></div>`)}</div><${Erweiterungen} />`;
@@ -68,7 +73,7 @@ function Ueber() {
     <a class="knopf voll" href=${GITHUB} target="_blank" rel="noopener noreferrer">Auf GitHub ansehen</a>
     <p class="still" style="margin-top:16px;font-size:14px">Freie Software unter der AGPL 3.0. Verwendet Preact und htm (MIT) und die Schrift Geist (OFL).</p>`;
 }
-const SEITEN = { medien: ['Musik und Medien', MedienEinstellungen], kacheln: ['Eigene Kacheln', KachelEinstellungen], geraete: ['Handy und Tablet', Unterwegs], telefon: ['Telefon', TelefonEinstellungen], homeassistant: ['Home Assistant', Heimverbindung], solasi: ['SOLASI', Solasi], startseite: ['Startseite', () => html`<${Verweis} text="Wähle, was auf der Startseite unter der Szene steht: Hinweise, Druck, Aussicht, Räume und eigene Werte." ziel="#start//bearbeiten" tun="Startseite bearbeiten" />`], raeume: ['Räume', () => html`<${Verweis} text="Räume und Geschosse anlegen, verschieben und ihnen Geräte aus Home Assistant zuordnen." ziel="#raeume//bearbeiten" tun="Räume bearbeiten" />`], energie: ['Energie', Energie], muell: ['Müll', Muell], wetter: ['Wetter', WetterSeite], druck: ['Druck', Drucker], terrarium: ['Terrarium', TerrariumSeite], darstellung: ['Darstellung', Darstellung], passwort: ['Passwort', Passwort], update: ['Update', Update], sicherung: ['Sicherung', Sicherung], module: ['Module', Module], ueber: ['Über Dashinger', Ueber] };
+const SEITEN = { geraet: ['Dieses Gerät', DiesesGeraet], kalender: ['Kalender', KalenderSeite], hinweise: ['Hinweise', HinweiseSeite], medien: ['Musik und Medien', MedienEinstellungen], kacheln: ['Eigene Kacheln', KachelEinstellungen], geraete: ['Handy und Tablet', Unterwegs], telefon: ['Telefon', TelefonEinstellungen], homeassistant: ['Home Assistant', Heimverbindung], solasi: ['SOLASI', Solasi], startseite: ['Startseite', () => html`<${Verweis} text="Wähle, was auf der Startseite unter der Szene steht: Hinweise, Druck, Aussicht, Räume und eigene Werte." ziel="#start//bearbeiten" tun="Startseite bearbeiten" />`], raeume: ['Räume', () => html`<${Verweis} text="Räume und Geschosse anlegen, verschieben und ihnen Geräte aus Home Assistant zuordnen." ziel="#raeume//bearbeiten" tun="Räume bearbeiten" />`], energie: ['Energie', Energie], muell: ['Müll', Muell], wetter: ['Wetter', WetterSeite], druck: ['Druck', Drucker], terrarium: ['Terrarium', TerrariumSeite], darstellung: ['Darstellung', Darstellung], passwort: ['Passwort', Passwort], update: ['Update', Update], sicherung: ['Sicherung', Sicherung], module: ['Module', Module], ueber: ['Über Dashinger', Ueber] };
 const Verweis = ({ text, ziel, tun }) => html`<p class="still">${text}</p><a class="knopf voll" href=${ziel}>${tun}</a>`;
 
 export function Einstellungen({ punkt }) {
@@ -159,8 +164,8 @@ function Passwort() {
 }
 export function Sicherung({ nurEinspielen, danach }) {
   const s = useStand();
-  const laden = () => { const { module, haus, energie, start, energieseite, darstellung, namen, symbole, muell, druck, terrarium, speichernamen, verbrauch, telefon } = s.config, a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ dashinger: 1, module, haus, energie, start, energieseite, darstellung, namen, symbole, muell, druck, terrarium, speichernamen, verbrauch, telefon: { anrufe: telefon.anrufe, tam: telefon.tam, einblenden: telefon.einblenden, box: telefon.box } }, null, 2)], { type: 'application/json' })); a.download = 'dashinger-sicherung.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
-  const lesen = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { let d; try { d = JSON.parse(await f.text()); } catch { throw new Error('Das ist keine Sicherung von Dashinger.'); } if (d?.dashinger !== 1 && d?.hauslicht !== 1) throw new Error('Das ist keine Sicherung von Dashinger.'); const { medien, kacheln, module, energie, start, energieseite, darstellung, namen, symbole, muell, druck, terrarium, speichernamen, verbrauch, telefon } = d, haus = d.haus && umrechnen(d.haus); if (!confirm(`Sicherung mit ${haus ? alleRaeume(haus).length : 0} Räumen einspielen? Der jetzige Aufbau wird ersetzt.`)) return; await speichern(Object.fromEntries(Object.entries({ medien, kacheln, eingerichtet: true, module, haus, energie, start, energieseite, darstellung, namen, symbole, muell, druck, terrarium, speichernamen, verbrauch, telefon }).filter(([, w]) => w !== undefined))); melden('Sicherung eingespielt.'); danach?.(); } catch (x) { melden(x.message); } };
+  const laden = () => { const { module, haus, energie, start, energieseite, darstellung, namen, symbole, muell, druck, terrarium, speichernamen, verbrauch, telefon, kalender, hinweise } = s.config, a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ dashinger: 1, module, haus, energie, start, energieseite, darstellung, namen, symbole, muell, druck, terrarium, speichernamen, verbrauch, kalender, hinweise, telefon: { anrufe: telefon.anrufe, tam: telefon.tam, einblenden: telefon.einblenden, box: telefon.box } }, null, 2)], { type: 'application/json' })); a.download = 'dashinger-sicherung.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+  const lesen = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { let d; try { d = JSON.parse(await f.text()); } catch { throw new Error(t('Das ist keine Sicherung von Dashinger.')); } if (d?.dashinger !== 1 && d?.hauslicht !== 1) throw new Error(t('Das ist keine Sicherung von Dashinger.')); const { medien, kacheln, module, energie, start, energieseite, darstellung, namen, symbole, muell, druck, terrarium, speichernamen, verbrauch, telefon, kalender, hinweise } = d, haus = d.haus && umrechnen(d.haus); if (!confirm(t('Sicherung mit {} Räumen einspielen? Der jetzige Aufbau wird ersetzt.', haus ? alleRaeume(haus).length : 0))) return; await speichern(Object.fromEntries(Object.entries({ medien, kacheln, eingerichtet: true, module, haus, energie, start, energieseite, darstellung, namen, symbole, muell, druck, terrarium, speichernamen, verbrauch, telefon, kalender, hinweise }).filter(([, w]) => w !== undefined))); melden('Sicherung eingespielt.'); danach?.(); } catch (x) { melden(x.message); } };
   return html`<p class="still" style="margin-bottom:16px">Räume, Startseite, Zuordnungen und Gerätenamen, ohne Token und Passwort.</p><div class="paar">${!nurEinspielen && html`<button class="knopf leer" onClick=${laden}>Herunterladen</button>`}<button class="knopf leer" onClick=${(e) => e.currentTarget.nextElementSibling.click()}>Einspielen</button><input type="file" accept="application/json,.json" hidden onChange=${lesen} /></div>`;
 }
 
@@ -196,7 +201,7 @@ function TerrariumSeite() {
     ${s.terrarium?.verwalter === false && html`<p class="still" style="margin-top:14px">Zum Schalten braucht der Zugriffstoken Administratorrechte. Ohne sie zeigt die Seite nur an.</p>`}
     ${anders && html`<div class="sichern"><button class="knopf leer" onClick=${verwerfen}>Verwerfen</button><button class="knopf" disabled=${laeuft} onClick=${los}>Speichern</button></div>`}`;
 }
-const datum = (t) => (t ? new Date(t).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'noch nie');
+const datum = (t) => (t ? new Date(t).toLocaleString(LOCALE, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'noch nie');
 function Update() {
   const s = useStand(), [st, setSt] = useState(null), [laeuft, setLaeuft] = useState(''), [frage, setFrage] = useState(null), [repo, setRepo] = useState(null), [token, setToken] = useState(''), [neustart, setNeustart] = useState('');
   useUngesichert(Boolean(token) || (repo != null && st && repo !== st.repo));

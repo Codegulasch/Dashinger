@@ -16,6 +16,8 @@ const ws=new WS(t.webSocketDebuggerUrl); await new Promise(r=>ws.on('open',r)); 
 ws.on('message',m=>{const d=JSON.parse(m); if(off.has(d.id)){off.get(d.id)(d.result??d);off.delete(d.id)} if(d.method==='Runtime.exceptionThrown')fehler.push(d.params.exceptionDetails.exception?.description||d.params.exceptionDetails.text); if(d.method==='Runtime.consoleAPICalled'&&d.params.type==='error')fehler.push(JSON.stringify(d.params.args.map(a=>a.description||a.value))); if(d.method==='Log.entryAdded'&&d.params.entry.level==='error')fehler.push(d.params.entry.text+' '+d.params.entry.url); if(d.method==='Page.javascriptDialogOpening'){fehler.push('DIALOG '+d.params.message); cdp('Page.handleJavaScriptDialog',{accept:dialog})}});
 const cdp=(method,params={})=>new Promise(r=>{const id=++n;off.set(id,r);ws.send(JSON.stringify({id,method,params}))});
 for(const x of ['Page','Runtime','Log'])await cdp(x+'.enable');
+// Die Abläufe prüfen deutsche Texte, auch wenn Chrome englisch eingestellt ist.
+await cdp('Page.addScriptToEvaluateOnNewDocument',{source:"if(!localStorage.getItem('dashinger.sprache'))localStorage.setItem('dashinger.sprache','de')"});
 const js=async(e)=>(await cdp('Runtime.evaluate',{expression:e,awaitPromise:true,returnByValue:true})).result?.value;
 const G={handy:[390,844,3],klein:[320,640,2],hoch:[820,1180,1.5],quer:[1024,768,1.5],pc:[1440,900,1.5],breit:[1920,1080,1]};
 const groesse=async(k)=>{const[w,h,s]=G[k];await cdp('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:s/1.5,mobile:w<900})};

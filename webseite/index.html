@@ -45,10 +45,10 @@ header nav { display: flex; gap: 28px; }
 </head>
 <body>
 <div class="oben"><div class="breite">
-  <header><a class="marke" href="#"><img src="demo/symbol-192.png" alt="">Dashinger <span class="beta">Beta</span></a><nav><a href="#funktionen">Funktionen</a><a href="#vorschau">Vorschau</a><a href="#installation">Installation</a></nav><a href="https://github.com/Codegulasch/Dashinger">GitHub</a></header>
+  <header><a class="marke" href="#"><img src="demo/symbol-192.png" alt="">Dashinger <span class="beta">Beta</span></a><nav><a href="#funktionen">Funktionen</a><a href="#vorschau">Vorschau</a><a href="#installation">Installation</a></nav><a href="en.html" hreflang="en" lang="en">English</a><a href="https://github.com/Codegulasch/Dashinger">GitHub</a></header>
   <div class="kopf"><h1>Das Dashboard,<br>das dein Haus zeigt.</h1><p>Dashinger macht aus Home Assistant ein Bild vom Haus: Woher kommt der Strom, wo brennt Licht, welches Fenster steht offen, was läuft gerade.</p>
     <div class="knoepfe"><a class="knopf" href="#installation">Installieren</a><a class="knopf leer" href="#vorschau">Selbst ausprobieren</a></div></div>
-  <div class="geraet tablet" data-geraet><iframe id="raffer" title="Dashinger: ein ganzer Tag im Zeitraffer" src="demo/index.html?zeitraffer=48#start" tabindex="-1"></iframe></div>
+  <div class="geraet tablet" data-geraet><iframe id="raffer" title="Dashinger: ein ganzer Tag im Zeitraffer" src="demo/index.html?zeitraffer=48&sprache=de#start" tabindex="-1"></iframe></div>
   <p class="unter">Ein Junitag in 48 Sekunden. Das ist kein Video, hier läuft Dashinger mit einem erfundenen Haus.</p>
 </div></div>
 <main class="breite">
@@ -60,12 +60,12 @@ header nav { display: flex; gap: 28px; }
     <div class="paar"><div class="text"><h2>Eigene Kacheln für den Rest</h2><p>Rollläden, Schlösser, Szenen, Kameras, Saugroboter, beliebige Sensoren: Gerät auswählen, fertig. Dashinger nimmt die passende Kachel.</p><ul class="punkte"><li>In Gruppen auf der Startseite oder im Raum</li><li>Alles in der Oberfläche, keine YAML-Dateien</li></ul></div><div class="geraet handy"><img src="bilder/kacheln-dunkel.webp" width="780" height="1600" loading="lazy" alt="Eigene Kacheln für Rollläden, Haustür, Szene und Sensoren"></div></div>
   </section>
   <section class="teil"><div class="einleitung"><h2>Nimm, was du brauchst</h2><p class="still">Jedes Modul lässt sich abschalten. Dann verschwindet es überall.</p></div>
-    <div class="module"><div><h3>Wetter</h3><p>Wolken, Regen und Schnee ziehen übers Haus, mit Aussicht auf die nächsten Tage.</p></div><div><h3>Müll</h3><p>Zeigt, welche Tonne morgen raus muss.</p></div><div><h3>Telefon</h3><p>Verpasste Anrufe und Anrufbeantworter der FRITZ!Box.</p></div><div><h3>3D-Druck</h3><p>Fortschritt und Restzeit der Drucker aus PrintDock.</p></div><div><h3>Terrarium</h3><p>Lampen und Temperaturen aus Terrarion.</p></div><div><h3>Hell und dunkel</h3><p>Wechselt auf Wunsch mit dem echten Sonnenstand.</p></div></div></section>
+    <div class="module"><div><h3>Wetter</h3><p>Wolken, Regen und Schnee ziehen übers Haus, mit Aussicht auf die nächsten Tage.</p></div><div><h3>Müll</h3><p>Zeigt, welche Tonne morgen raus muss.</p></div><div><h3>Telefon</h3><p>Verpasste Anrufe und Anrufbeantworter der FRITZ!Box.</p></div><div><h3>3D-Druck</h3><p>Fortschritt und Restzeit der Drucker aus PrintDock.</p></div><div><h3>Kalender und Hinweise</h3><p>Die nächsten Termine, und eine Meldung aufs Handy, wenn es bei offenem Fenster regnet oder die Wäsche fertig ist.</p></div><div><h3>Wandtablet</h3><p>Vollbild, Bildschirm bleibt an, nachts abgedunkelt, mit eigener Startseite.</p></div><div><h3>Terrarium</h3><p>Lampen und Temperaturen aus Terrarion.</p></div><div><h3>Hell und dunkel</h3><p>Wechselt auf Wunsch mit dem echten Sonnenstand.</p></div></div></section>
   <section class="teil" id="vorschau"><div class="probe"><div><h2>Probier es aus</h2><p class="still" style="margin-top:16px">Das ist die echte Oberfläche mit erfundenen Daten. Schalte Licht, wähle Musik, zieh am Tagesverlauf. Nichts davon verlässt deinen Browser.</p>
       <div class="wahl" id="seiten" role="group" aria-label="Seite in der Vorschau"><button data-weg="start" aria-pressed="true">Start</button><button data-weg="raeume" aria-pressed="false">Räume</button><button data-weg="energie" aria-pressed="false">Energie</button><button data-weg="medien" aria-pressed="false">Musik</button><button data-weg="telefon" aria-pressed="false">Telefon</button><button data-weg="einstellungen" aria-pressed="false">Einstellungen</button></div>
       <div class="wahl" id="licht" role="group" aria-label="Darstellung"><button data-licht="sonne" aria-pressed="true">Wie draußen</button><button data-licht="hell" aria-pressed="false">Hell</button><button data-licht="dunkel" aria-pressed="false">Dunkel</button></div>
-      <p class="unter"><a href="demo/index.html">Vorschau im ganzen Fenster öffnen</a></p></div>
-    <div class="geraet handy" data-geraet><iframe id="probe" title="Dashinger zum Ausprobieren" loading="lazy" src="demo/index.html#start"></iframe></div></div></section>
+      <p class="unter"><a href="demo/index.html?sprache=de">Vorschau im ganzen Fenster öffnen</a></p></div>
+    <div class="geraet handy" data-geraet><iframe id="probe" title="Dashinger zum Ausprobieren" loading="lazy" src="demo/index.html?sprache=de#start"></iframe></div></div></section>
   <section class="teil" id="installation"><div class="einleitung"><h2>Installation</h2><p class="still">Du brauchst Home Assistant OS. Ein Token ist nicht nötig, und deine Räume bringt Dashinger gleich mit.</p></div>
     <div class="wege"><div class="weg"><h3>1. In Home Assistant</h3><ol><li>Repository mit dem Knopf unten hinzufügen.</li><li>Im App-Store „Dashinger“ installieren und starten.</li><li>„In der Seitenleiste anzeigen“ einschalten und Dashinger öffnen. Der Assistent übernimmt deine Räume.</li></ol><a class="knopf" href="https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FCodegulasch%2FDashinger">Zu Home Assistant hinzufügen</a></div>
       <div class="weg"><h3>2. Auf Handy und Tablet</h3><ol><li>In Dashinger „Einstellungen > Handy und Tablet“ öffnen und den Zugang einschalten.</li><li>Home Assistant neu starten und die Integration „Dashinger“ hinzufügen.</li><li>QR-Code scannen und die Seite zum Home-Bildschirm hinzufügen.</li></ol><p class="still">Es gilt die Adresse, unter der du Home Assistant schon erreichst, auch unterwegs. Angemeldet wird mit deinem Home-Assistant-Konto.</p></div></div>
@@ -83,7 +83,7 @@ new ResizeObserver(passen).observe(document.body); passen();
 const probe = document.getElementById('probe'), sagen = (d) => probe.contentWindow.postMessage(d, location.origin === 'null' ? '*' : location.origin);
 for (const [id, feld] of [['seiten', 'weg'], ['licht', 'licht']]) document.getElementById(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; for (const x of b.parentNode.children) x.setAttribute('aria-pressed', x === b); sagen({ [feld]: b.dataset[feld] }); });
 // Wer Bewegung abgeschaltet hat, sieht den Tag stillstehen.
-const raffer = document.getElementById('raffer'), ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches; if (ruhig) raffer.src = 'demo/index.html#start';
+const raffer = document.getElementById('raffer'), ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches; if (ruhig) raffer.src = 'demo/index.html?sprache=de#start';
 </script>
 </body>
 </html>

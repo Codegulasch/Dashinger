@@ -1,9 +1,10 @@
-import { html, useState, useEffect } from '../lib/preact-htm.js';
+import { useState, useEffect } from '../lib/preact-htm.js';
+import { html, LOCALE } from './sprache.js';
 import { useStand, anfrage, kwh, wattText } from './kern.js';
 import { zeitraum, auswerten } from './rechnen.js';
 
 const S = '#F0B429', G = '#3FC380', N = '#5B8FF0', W = '#2AA0BA';
-const zahl = (n, k = 1) => (n == null ? '–' : n.toLocaleString('de-DE', { minimumFractionDigits: k, maximumFractionDigits: k }));
+const zahl = (n, k = 1) => (n == null ? '–' : n.toLocaleString(LOCALE, { minimumFractionDigits: k, maximumFractionDigits: k }));
 const menge = (n) => zahl(n, n != null && n >= 100 ? 0 : 1);
 const wasser = (l) => (l == null ? ['–', 'l'] : l < 10000 ? [zahl(l, 0), 'l'] : [zahl(l / 1000, 1), 'm³']);
 const wtext = (l) => wasser(l).join(' ');
@@ -30,7 +31,7 @@ const rund = (w) => { const s = 10 ** Math.floor(Math.log10(w || 1)); return [1,
 function Saeulen({ reihen, namen, einheit, niedrig, wahl, setWahl, ansage, teiler = 1 }) {
   const n = reihen[0][0].length, hoechst = Math.max(0, ...Array.from({ length: n }, (_, i) => reihen.reduce((a, [l]) => a + (l[i] ?? 0) / teiler, 0))), max = rund(hoechst) || 1;
   const unten = new Array(n).fill(0), pfade = reihen.map(([l, farbe]) => { let d = ''; l.forEach((w, i) => { if (!(w > 0)) return; const u = unten[i], o = u + w / teiler; unten[i] = o; d += `M${i + 0.16} ${100 - u / max * 100}V${100 - o / max * 100}h.68V${100 - u / max * 100}z`; }); return [d || 'M0 0', farbe]; });
-  return html`<div><div class=${'feld-verlauf' + (niedrig ? ' niedrig' : '')}><span class="skala">${max.toLocaleString('de-DE')} ${einheit}</span><svg aria-hidden="true" viewBox=${`0 0 ${n} 100`} preserveAspectRatio="none"><path d=${`M0 0H${n}M0 50H${n}M0 100H${n}`} stroke="var(--li)" vector-effect="non-scaling-stroke" />${pfade.map(([d, f]) => html`<path d=${d} fill=${f} />`)}</svg>
+  return html`<div><div class=${'feld-verlauf' + (niedrig ? ' niedrig' : '')}><span class="skala">${max.toLocaleString(LOCALE)} ${einheit}</span><svg aria-hidden="true" viewBox=${`0 0 ${n} 100`} preserveAspectRatio="none"><path d=${`M0 0H${n}M0 50H${n}M0 100H${n}`} stroke="var(--li)" vector-effect="non-scaling-stroke" />${pfade.map(([d, f]) => html`<path d=${d} fill=${f} />`)}</svg>
     ${setWahl && html`<i class="zeiger" style=${`left:${(wahl + 0.5) / n * 100}%`}></i><input type="range" min="0" max=${n - 1} value=${wahl} aria-label="Säule wählen" aria-valuetext=${ansage} onInput=${(e) => setWahl(Number(e.target.value))} />`}</div>
     ${namen.length === n ? html`<div class="saeulennamen" style=${`grid-template-columns:repeat(${n},1fr)`}>${namen.map((x, i) => html`<span class=${i === wahl ? 'dran' : ''}>${x}</span>`)}</div>` : html`<div class="stunden">${namen.map((x) => html`<span>${x}</span>`)}</div>`}</div>`;
 }
@@ -77,10 +78,10 @@ export function SpeicherKarte({ speicher }) {
   if (!speicher.length) return null;
   const LAGE = { pause: 'pausiert', weg: 'nicht erreichbar', gesperrt: 'Entladen gesperrt', leer: 'nur Solar' };
   const da = speicher.filter((x) => x.kwh != null), su = (k) => da.reduce((a, x) => a + (x[k] ?? 0), 0);
-  return html`<section class="block"><${Kopf} name="Speicher" rechts=${da.length > 0 && html`<span>${kwh(su('kwh'))} von ${su('gross').toLocaleString('de-DE')} kWh</span>`} /><div class="karte voll speicherpaar">${speicher.map((x) => {
+  return html`<section class="block"><${Kopf} name="Speicher" rechts=${da.length > 0 && html`<span>${kwh(su('kwh'))} von ${su('gross').toLocaleString(LOCALE)} kWh</span>`} /><div class="karte voll speicherpaar">${speicher.map((x) => {
     const tut = x.watt == null ? '' : x.watt > 15 ? `gibt ${wattText(x.watt)}` : x.watt < -15 ? `lädt ${wattText(-x.watt)}` : 'ruht';
     return html`<div key=${x.name}><div class="sz"><b>${x.name}</b><span>${[LAGE[x.lage], x.lage !== 'weg' && tut].filter(Boolean).join(', ')}</span><b>${x.soc == null ? '–' : Math.round(x.soc) + ' %'}</b></div>
-      <div class="balken" role="img" aria-label=${x.soc == null ? 'Ladestand unbekannt' : Math.round(x.soc) + ' Prozent geladen'}><i style=${`width:${x.soc ?? 0}%${x.soc <= 10 ? ';background:#F0A02E' : ''}`}></i></div><small>${x.kwh == null ? '–' : kwh(x.kwh)} von ${x.gross == null ? '–' : x.gross.toLocaleString('de-DE')} kWh</small></div>`; })}</div></section>`;
+      <div class="balken" role="img" aria-label=${x.soc == null ? 'Ladestand unbekannt' : Math.round(x.soc) + ' Prozent geladen'}><i style=${`width:${x.soc ?? 0}%${x.soc <= 10 ? ';background:#F0A02E' : ''}`}></i></div><small>${x.kwh == null ? '–' : kwh(x.kwh)} von ${x.gross == null ? '–' : x.gross.toLocaleString(LOCALE)} kWh</small></div>`; })}</div></section>`;
 }
 
 export function NetzKarte({ st, solasi }) {
@@ -99,7 +100,7 @@ export function Zeitblick({ art, st, mitWasser, jetzt }) {
   if (!d) return html`<section class="block"><p class="still innen">${fehler || 'Wird geladen …'}</p></section>`;
   const e = st.jetzt.eimer, g = st.jetzt.ganz, war = st.davor, n = e.length, letzte = art === 'jahr' ? new Date(jetzt).getMonth() : n - 1, i = Math.min(wahl ?? letzte, letzte);
   const namen = art === 'jahr' ? MONATE : art === 'woche' ? r.eimer.map(([v]) => TAGE[new Date(v).getDay()]) : ['1.', ...[0.25, 0.5, 0.75].map((f) => Math.round(1 + (n - 1) * f) + '.'), n + '.'].slice(0, n < 5 ? 1 : 5);
-  const um = new Date(r.eimer[i][0]), wann = um.toLocaleDateString('de-DE', art === 'jahr' ? { month: 'long' } : { weekday: 'short', day: 'numeric', month: 'short' });
+  const um = new Date(r.eimer[i][0]), wann = um.toLocaleDateString(LOCALE, art === 'jahr' ? { month: 'long' } : { weekday: 'short', day: 'numeric', month: 'short' });
   // Im Jahr wird das laufende Jahr nicht mit dem ganzen letzten verglichen, nur daneben genannt.
   const gegen = (k, gut) => art !== 'jahr' && html`<${Gegen} jetzt=${g[k]} war=${war[k]} gut=${gut} />`;
   const solar = hat(d, 'solar'), strom = hat(d, 'bezug') && g.haus != null, anzahl = art === 'jahr' ? letzte + 1 : n;

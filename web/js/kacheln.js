@@ -1,5 +1,6 @@
 // Eigene Kacheln: beliebige Geräte aus Home Assistant, in Gruppen auf der Startseite oder in einem Raum.
-import { html, useState, useEffect } from '../lib/preact-htm.js';
+import { useState, useEffect } from '../lib/preact-htm.js';
+import { html, LOCALE, t } from './sprache.js';
 import { useStand, anfrage, melden, schalten, heizen, heizText, soll, grad, an, da, hell, dimmbar, gerName, haName, zustand, useEntwurf, alleRaeume, kopie, modul } from './kern.js';
 import { Schalter, Regler, Zugeordnet, Pfeile, Rueckfrage } from './teile.js';
 import { RaumMedien } from './medien.js';
@@ -13,9 +14,9 @@ export function zustandText(id) {
   const z = zustand(id); if (!da(id)) return 'nicht erreichbar';
   const b = bereich(id), k = z.a.device_class;
   if (b === 'binary_sensor') return (KONTAKT[k] || ['an', 'aus'])[z.z === 'on' ? 0 : 1];
-  if (k === 'timestamp' || ['button', 'input_button', 'scene', 'event'].includes(b)) { const d = new Date(z.z); if (isNaN(d)) return 'noch nie'; return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr' : d.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' }) + ', ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); }
+  if (k === 'timestamp' || ['button', 'input_button', 'scene', 'event'].includes(b)) { const d = new Date(z.z); if (isNaN(d)) return 'noch nie'; return d.toDateString() === new Date().toDateString() ? t('{} Uhr', d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })) : d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' }) + ', ' + d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }); }
   const n = Number(z.z), e = z.a.unit_of_measurement;
-  return z.z !== '' && Number.isFinite(n) ? n.toLocaleString('de-DE', { maximumFractionDigits: Math.abs(n) >= 100 ? 0 : 2 }) + (e ? (e[0] === '°' ? '' : ' ') + (e === '°C' ? '°' : e) : '') : WORT[z.z] || z.z;
+  return z.z !== '' && Number.isFinite(n) ? n.toLocaleString(LOCALE, { maximumFractionDigits: Math.abs(n) >= 100 ? 0 : 2 }) + (e ? (e[0] === '°' ? '' : ' ') + (e === '°C' ? '°' : e) : '') : WORT[z.z] || z.z;
 }
 const tun = (id, was, wert) => anfrage('kachel', 'POST', { id, tun: was, wert }).catch((e) => melden(e.message));
 

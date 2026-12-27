@@ -1,4 +1,4 @@
-import { html } from '../lib/preact-htm.js';
+import { html } from './sprache.js';
 import { useStand, kwh } from './kern.js';
 import { aussicht, zeichen, gradRund } from './wetter.js';
 // Wetterzeichen in derselben Machart wie Lampe, Fenster und Tonne: Flächen mit Licht und Schatten, keine Linien.

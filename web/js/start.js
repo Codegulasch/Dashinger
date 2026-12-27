@@ -1,10 +1,13 @@
-import { html, useState, useEffect, useMemo } from '../lib/preact-htm.js';
+import { useState, useEffect, useMemo } from '../lib/preact-htm.js';
+import { html } from './sprache.js';
 import { useStand, neu, kw, anfrage, melden, modul, messen, energieJetzt, mitSolasi, vonHand, useEntwurf, alleRaeume, lichtAn, fensterOffen, temperatur, grad, schalten, an, da, gerName, zustand } from './kern.js';
 import { Uhr, Schalter, Auswahl, Pfeile } from './teile.js';
 import { Lampe, FensterBild } from './bilder.js';
 import { Szene, VON, BIS } from './szene.js';
 import { sonnenhoehe } from './sonne.js';
 import { Muell } from './muell.js';
+import { KalenderKachel } from './kalender.js';
+import { useGeraet } from './geraet.js';
 import { sichtbareDrucker, DruckKachel } from './druck.js';
 import { Aussicht } from './aussicht.js';
 import { szenenWetter, kopfwetter, tagImJahr, sollKurve, sollUm, stunde, wort, gradRund } from './wetter.js';
@@ -15,7 +18,7 @@ import { MedienKachel, mitMedien } from './medien.js';
 import { Gruppen, zustandText } from './kacheln.js';
 
 // Welcher Baustein gehört zu welchem Modul
-const VON_MODUL = { medien: 'medien', telefon: 'telefon', druck: 'druck', muell: 'muell', aussicht: 'wetter' };
+const VON_MODUL = { kalender: 'kalender', medien: 'medien', telefon: 'telefon', druck: 'druck', muell: 'muell', aussicht: 'wetter' };
 const mitternacht = () => new Date().setHours(0, 0, 0, 0);
 const zweistellig = (n) => String(n).padStart(2, '0');
 
@@ -30,9 +33,11 @@ function saetze(m, lichter, offen) {
   return [eins, zwei];
 }
 export const wertText = zustandText;
+// Der Server nennt nur, was los ist. Die Worte dazu stehen hier, damit jedes Gerät seine Sprache bekommt.
+const hinweisText = (h) => (h.art === 'regen' ? ['Regen und Fenster offen', h.raeume.join(', ')] : h.art === 'fertig' ? [`${h.name} ist fertig`, 'Antippen, wenn ausgeräumt'] : ['Morgen rausstellen', h.sorten.join(', ')]);
 
 export function Start({ jetzt, nacht, bearbeiten }) {
-  const s = useStand(), { haus, start } = s.config, ort = s.verbindung.ort || { breite: 50.5, laenge: 9 };
+  const s = useStand(), g = useGeraet(), { haus, start } = s.config, startRaeume = g.raeume ?? start.raeume, ort = s.verbindung.ort || { breite: 50.5, laenge: 9 };
   const [wahl, setWahl] = useState(null), [verl, setVerl] = useState(null), [laedt, setLaedt] = useState(false);
   const tag = mitternacht(), tJetzt = (jetzt - tag) / 36e5, soll = modul('energie') ? sollKurve(tag) : [], voraus = soll.length > 0 || Boolean(s.wetter?.stunden.length);
   const t = wahl != null && (wahl < tJetzt - 0.04 || (voraus && wahl > tJetzt + 0.04)) ? Math.round(wahl * 12) / 12 : tJetzt, vor = t > tJetzt, rueck = t < tJetzt, woanders = vor || rueck;
@@ -57,12 +62,14 @@ export function Start({ jetzt, nacht, bearbeiten }) {
   // Beim Zurückblicken gibt es je Speicher nicht immer Werte, dann steht einer mit dem Gesamtstand da.
   const speicher = !energieDa ? [] : m.speicher.length ? m.speicher : m.soc != null ? [{ name: 'Speicher', soc: m.soc, watt: m.abgabe ?? null }] : woanders ? energieJetzt().speicher.map((x) => ({ ...x, soc: null, watt: null })) : [];
   const teil = {
-    hinweise: () => (lichter.length || offen.length) ? html`<section class="block hinweise" key="hinweise">
+    hinweise: () => (lichter.length || offen.length || s.hinweise.length) ? html`<section class="block hinweise" key="hinweise">
+      ${s.hinweise.map((h) => { const [was, neben] = hinweisText(h); return html`<button class="karte hin wichtig" key=${h.id} onClick=${() => anfrage('hinweise/weg', 'POST', { id: h.id }).catch((x) => melden(x.message))}><span><b>${was}</b><small>${neben}</small></span><span class="weg" aria-label="Ausblenden">×</span></button>`; })}
       ${lichter.length > 0 && html`<button class="karte hin" onClick=${() => anfrage('alles-aus', 'POST', {}).catch((x) => melden(x.message))}><${Lampe} /><span><b>${lichter.length === 1 ? 'Ein Licht an' : `${lichter.length} Lichter an`}</b><small>Alle ausschalten</small></span></button>`}
       ${offen.length > 0 && html`<a class="karte hin" href=${'#raeume/' + offen[0].id}><${FensterBild} /><span><b>Fenster offen</b><small>${offen.map((r) => r.name).join(', ')}</small></span></a>`}</section>` : null,
-    raeume: () => { const l = start.raeume.map((id) => raeume.find((r) => r.id === id)).filter(Boolean); return l.length ? html`<section class="block" key="raeume"><div class="btitel"><h2>Räume</h2><a href="#raeume">Alle</a></div><div class="kacheln">${l.map((r) => { const ok = r.licht.some(da), ein = lichtAn(r), t = temperatur(r); return html`<div class=${'karte raumkachel' + (ein ? ' an' : '')} key=${r.id}>
+    raeume: () => { const l = startRaeume.map((id) => raeume.find((r) => r.id === id)).filter(Boolean); return l.length ? html`<section class="block" key="raeume"><div class="btitel"><h2>Räume</h2><a href="#raeume">Alle</a></div><div class="kacheln">${l.map((r) => { const ok = r.licht.some(da), ein = lichtAn(r), t = temperatur(r); return html`<div class=${'karte raumkachel' + (ein ? ' an' : '')} key=${r.id}>
       <a href=${'#raeume/' + r.id}><span class="rn">${r.name}</span>${fensterOffen(r) && html`<small>Fenster offen</small>`}</a>
       <div class="ru"><a href=${'#raeume/' + r.id} class="rt" tabindex="-1" aria-hidden="true">${t != null ? grad(t) : ''}</a>${r.licht.length > 0 && html`<${Schalter} an=${ein} name=${'Licht ' + r.name} aus=${!ok} onClick=${() => r.licht.filter((id) => da(id) && an(id) === ein).forEach((id) => schalten(id, !ein))} />`}</div></div>`; })}</div></section>` : null; },
+    kalender: () => html`<${KalenderKachel} key="kalender" jetzt=${jetzt} />`,
     medien: () => html`<${MedienKachel} key="medien" />`,
     kacheln: () => html`<${Gruppen} key="kacheln" />`,
     telefon: () => html`<${TelefonKachel} key="telefon" jetzt=${jetzt} />`,
@@ -79,7 +86,7 @@ export function Start({ jetzt, nacht, bearbeiten }) {
     </div>
     <div class="rechts start">${modul('energie') && !energieDa && html`<a class="hinweis" href="#einstellungen/energie">Energie ist noch nicht eingerichtet. Jetzt einrichten.</a>`}
     ${modul('energie') && solasi && !s.solasi.lebt && html`<a class="hinweis" href="#energie">SOLASI meldet sich nicht. Die Energiewerte fehlen, bis es wieder läuft.</a>`}
-    ${start.bausteine.filter((b) => b.an && modul(VON_MODUL[b.art])).map((b) => teil[b.art]?.())}</div>
+    ${start.bausteine.filter((b) => b.an && !g.ohne.includes(b.art) && modul(VON_MODUL[b.art])).map((b) => teil[b.art]?.())}</div>
   </main>`;
 }
 const istDunkel = (h) => (h + 6) / 13 < 0.3;
@@ -87,7 +94,7 @@ const istDunkel = (h) => (h + 6) / 13 < 0.3;
 function Bearbeiten() {
   const { d, anders, setzen, verwerfen, sichern } = useEntwurf('start'), zu = () => { s.ungesichert = false; location.hash = '#start'; };
   const [auf, setAuf] = useState(false), [laeuft, setLaeuft] = useState(false), raeume = alleRaeume(), s = useStand();
-  const NAMEN = { hinweise: 'Hinweise', medien: 'Musik', kacheln: 'Eigene Kacheln', telefon: 'Telefon', druck: 'Druck', aussicht: 'Aussicht', raeume: 'Räume', werte: 'Eigene Werte', muell: 'Müll' }, geschoss = (id) => s.config.haus.find((g) => g.raeume.some((r) => r.id === id))?.name;
+  const NAMEN = { hinweise: 'Hinweise', kalender: 'Kalender', medien: 'Musik', kacheln: 'Eigene Kacheln', telefon: 'Telefon', druck: 'Druck', aussicht: 'Aussicht', raeume: 'Räume', werte: 'Eigene Werte', muell: 'Müll' }, geschoss = (id) => s.config.haus.find((g) => g.raeume.some((r) => r.id === id))?.name;
   const fertig = async () => { setLaeuft(true); try { if (anders) await sichern(); zu(); } catch (e) { melden(e.message); setLaeuft(false); } };
   return html`<main class="seite himmel schmal"><div class="kopf"><button class="taste" onClick=${() => { verwerfen(); zu(); }}>Verwerfen</button><button class="taste" disabled=${laeuft} onClick=${fertig}>Fertig</button></div>
     <h1 class="titel">Startseite bearbeiten.<br />Was soll unter die Szene?</h1>

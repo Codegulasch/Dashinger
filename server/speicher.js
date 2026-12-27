@@ -15,7 +15,7 @@ export const ARTEN = {
 const raum = (id, name, breite) => ({ id, name, breite, licht: [], schalter: [], heizung: [], fenster: [], temperatur: [], feuchte: [], medien: [] });
 
 export const SORTEN = () => [['Bio', 'bio', '#34b36b'], ['Papier', 'papier, blau', '#3b8eea'], ['Gelber Sack', 'gelb, wertstoff, leichtverpackung', '#e8b800'], ['Restmüll', 'rest, schwarz, grau', '#8a919c'], ['Grünabfall', 'grün, gruen, garten', '#9468c9']].map(([name, suche, farbe]) => ({ name, suche, farbe }));
-const START = ['hinweise', 'medien', 'telefon', 'druck', 'aussicht', 'raeume', 'kacheln', 'werte', 'muell'];
+const START = ['hinweise', 'kalender', 'medien', 'telefon', 'druck', 'aussicht', 'raeume', 'kacheln', 'werte', 'muell'];
 const SEITE = ['heute', 'wasser', 'speicher', 'phasen', 'verlauf', 'steuerung'];
 const SEITE_ALT = 'verlauf,speicher,heute,phasen,steuerung';
 export const vorlage = () => ({
@@ -44,6 +44,8 @@ export const vorlage = () => ({
   kacheln: [],
   muell: { quellen: [], tage: 14, sorten: SORTEN() },
   wetter: { quelle: '', szene: true },
+  kalender: { quellen: [], tage: 7 },
+  hinweise: { regen: true, muell: true, muellAb: 17, geraete: [], push: [], sprache: 'de' },
   update: { repo: 'Codegulasch/Dashinger', token: '' }
 });
 
@@ -109,6 +111,17 @@ export const pruefen = {
     return {
       quellen: entitaeten(w?.quellen, 'Müll-Quellen', ['calendar', 'sensor'], 10), tage: Math.max(1, Math.min(60, Math.round(Number(w?.tage)) || 14)),
       sorten: liste(w?.sorten ?? [], 12, 'Sorten').map((x) => ({ name: text(x?.name, 24, 'Der Name der Sorte'), suche: typeof x.suche === 'string' ? x.suche.trim().slice(0, 80) : '', farbe: /^#[0-9a-fA-F]{6}$/.test(x.farbe) ? x.farbe.toLowerCase() : falsch('Ungültige Farbe.') }))
+    };
+  },
+  kalender(w) {
+    return { quellen: entitaeten(w?.quellen, 'Kalender', ['calendar'], 10), tage: Math.max(1, Math.min(31, Math.round(Number(w?.tage)) || 7)) };
+  },
+  hinweise(w) {
+    const zwischen = (n, von, bis, sonst) => Math.max(von, Math.min(bis, Number.isFinite(Number(n)) && n !== '' ? Number(n) : sonst));
+    return {
+      regen: w?.regen !== false, muell: w?.muell !== false, muellAb: Math.round(zwischen(w?.muellAb, 0, 23, 17)), sprache: w?.sprache === 'en' ? 'en' : 'de',
+      push: [...new Set(liste(w?.push ?? [], 10, 'Mitteilungen').map((n) => (typeof n === 'string' && /^[a-z0-9_]{1,80}$/.test(n) ? n : falsch('Ungültiges Ziel für Mitteilungen.'))))],
+      geraete: liste(w?.geraete ?? [], 12, 'Geräte mit Fertigmeldung').map((g) => ({ id: kennung(g?.id), name: text(g.name, 30, 'Der Name des Geräts'), sensor: entitaeten([g.sensor], 'Leistungssensor', ['sensor', 'input_number', 'number'], 1)[0], watt: zwischen(g.watt, 1, 5000, 5), ruhe: zwischen(g.ruhe, 1, 60, 5) }))
     };
   },
   wetter(w) {

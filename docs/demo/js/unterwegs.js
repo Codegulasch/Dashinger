@@ -1,5 +1,6 @@
 // Dashinger als eigene App auf Handy und Tablet, über die vorhandene Adresse von Home Assistant.
-import { html, useState, useEffect } from '../lib/preact-htm.js';
+import { useState, useEffect } from '../lib/preact-htm.js';
+import { html } from './sprache.js';
 import qrcode from '../lib/qrcode.js';
 import { anfrage, melden } from './kern.js';
 

@@ -1,4 +1,5 @@
-import { html, useState, useEffect } from '../lib/preact-htm.js';
+import { useState, useEffect } from '../lib/preact-htm.js';
+import { html } from './sprache.js';
 import { s as s0, useStand, anfrage, melden, energieJetzt, messen, mitSolasi, vonHand, modul, wattText, kw, kwh, alleRaeume, lichtAn, fensterOffen } from './kern.js';
 import { Uhr, Schalter, Rueckfrage } from './teile.js';
 import { Szene } from './szene.js';

@@ -1,4 +1,5 @@
-import { html, useState, useEffect, useRef } from '../lib/preact-htm.js';
+import { useState, useEffect, useRef } from '../lib/preact-htm.js';
+import { html, LOCALE } from './sprache.js';
 import { useStand, anfrage, melden, energieJetzt, mitSolasi, vonHand } from './kern.js';
 import { Uhr, Schalter, Rueckfrage } from './teile.js';
 import { zeichneDrucker, zeichneModell, BEISPIEL, bauform } from './druckerbild.js';
@@ -8,7 +9,7 @@ export const sichtbareDrucker = (s) => (s.druck || []).filter((p) => !s.config.d
 
 const kurz = (datei) => String(datei || '').split('/').pop().replace(/\.(gcode\.3mf|gcode|3mf|bgcode)$/i, '');
 const dauer = (min) => (min == null ? '' : min >= 60 ? `noch ${Math.floor(min / 60)} Std.${Math.round(min % 60) ? ` ${Math.round(min % 60)} Min.` : ''}` : `noch ${Math.max(1, min)} Minuten`);
-const uhr = (iso) => new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+const uhr = (iso) => new Date(iso).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
 export const druckt = (p) => p.zustand === 'printing' || p.zustand === 'preparing';
 
 export function saetze(p) {

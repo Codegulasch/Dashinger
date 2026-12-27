@@ -1,6 +1,6 @@
 // Unsere anderen Projekte für Home Assistant. Installiert wird in Home Assistant selbst, Dashinger verlinkt nur dorthin:
 // so braucht die App keine Rechte über den Supervisor.
-import { html } from '../lib/preact-htm.js';
+import { html } from './sprache.js';
 import { useStand } from './kern.js';
 import { ERWEITERUNGEN } from './erweiterungsliste.js';
 
