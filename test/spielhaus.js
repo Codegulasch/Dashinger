@@ -2,6 +2,7 @@
 import { WebSocketServer } from 'ws';
 import http from 'node:http';
 import { gzipSync } from 'node:zlib';
+import { medien, REGISTER } from './spielmedien.js';
 // Eine gerippte Vase, so wie PrintDock sie aus den Druckbahnen liest
 export const modellSvg = (marke) => {
   const l = Array.from({ length: 90 }, (_, i) => { const q = i / 89, r = 260 + 110 * Math.sin(q * 2.9 + 0.5), weg = (rr) => { const w = [0]; let px = 0, py = 0; for (let k = 0; k < 96; k++) { const a = k / 96 * Math.PI * 2, R = rr + (k % 4 < 2 ? 8 : -8), X = Math.round(400 + R * Math.cos(a)), Y = Math.round(400 + R * Math.sin(a)); w.push(X - px, Y - py); px = X; py = Y; } return w; }; return { z: (i + 1) * 1.2, v: 1, w: i < 3 ? [weg(r)] : [weg(r), weg(r - 22)] }; });
@@ -69,7 +70,9 @@ export function spielhaus(port = 0) {
     lamps: [lampe('uvb', 'UVB-Birne', 'bulb', '17:10'), lampe('spot35', 'Spot 35 W', 'mh', '17:40'), lampe('spot50', 'Spot 50 W', 'mh', '16:30')], alerts: [], hints: ['Wiegen fällig: Gecko'], winter: { days_until: 21 }, today: punkte(6, 12.5, temp), prediction: punkte(12.5, 22, temp) };
   setz('sensor.terrarion_status', 'ok', terra);
   const bild = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkaPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+  const spiel = medien(setz, z);
   const srv = http.createServer((a, b) => {
+    if (/^\/api\/(media_player_proxy|camera_proxy|bild)\//.test(a.url) && a.headers.authorization === 'Bearer ' + TOKEN) { b.writeHead(200, { 'Content-Type': 'image/png' }); return b.end(bild); }
     if (a.url === '/api/image_proxy/image.u1_kamera' && a.headers.authorization === 'Bearer ' + TOKEN) { b.writeHead(200, { 'Content-Type': 'image/png' }); return b.end(bild); }
     if (a.url === '/api/image_proxy/image.u1_modell' && a.headers.authorization === 'Bearer ' + TOKEN) { b.writeHead(200, { 'Content-Type': 'image/svg+xml' }); return b.end(modellSvg('a1b2c3d4e5f60718')); }
     b.writeHead(401); return b.end();
@@ -99,10 +102,13 @@ export function spielhaus(port = 0) {
           setz('sensor.terrarion_status', 'ok', terra);
         }, 60); return undefined;
       }
-      if (n.type === 'config/entity_registry/list') return gut([{ entity_id: 'sensor.u1_status', device_id: 'g1' }, { entity_id: 'image.u1_modell', device_id: 'g1', unique_id: 'printdock_u1_model_view' }, { entity_id: 'image.u1_kamera', device_id: 'g1', unique_id: 'printdock_u1_camera' }, { entity_id: 'sensor.x2d_status', device_id: 'g2' }, ...[['wohnzimmer', ['light.wohnzimmer', 'light.stehlampe', 'climate.wohnzimmer', 'sensor.wohnzimmer_feuchte', 'binary_sensor.fenster_wohnzimmer', 'switch.fernseher']], ['kueche', ['light.kueche', 'climate.kueche']], ['buero', ['switch.shelly_buero', 'climate.buero', 'binary_sensor.fenster_buero']], ['schlafzimmer', ['climate.schlafzimmer']], ['kinderzimmer', ['light.kind', 'climate.kind']]].flatMap(([area_id, ids]) => ids.map((entity_id) => ({ entity_id, area_id })))]);
+      if (n.type === 'config/entity_registry/list') return gut([...REGISTER, { entity_id: 'sensor.u1_status', device_id: 'g1' }, { entity_id: 'image.u1_modell', device_id: 'g1', unique_id: 'printdock_u1_model_view' }, { entity_id: 'image.u1_kamera', device_id: 'g1', unique_id: 'printdock_u1_camera' }, { entity_id: 'sensor.x2d_status', device_id: 'g2' }, ...[['wohnzimmer', ['light.wohnzimmer', 'light.stehlampe', 'climate.wohnzimmer', 'sensor.wohnzimmer_feuchte', 'binary_sensor.fenster_wohnzimmer', 'switch.fernseher']], ['kueche', ['light.kueche', 'climate.kueche']], ['buero', ['switch.shelly_buero', 'climate.buero', 'binary_sensor.fenster_buero']], ['schlafzimmer', ['climate.schlafzimmer']], ['kinderzimmer', ['light.kind', 'climate.kind']]].flatMap(([area_id, ids]) => ids.map((entity_id) => ({ entity_id, area_id })))]);
       if (n.type === 'config/area_registry/list') return gut([['wohnzimmer', 'Wohnzimmer', 'eg'], ['kueche', 'Küche', 'eg'], ['buero', 'Büro', 'eg'], ['schlafzimmer', 'Schlafzimmer', 'og'], ['kinderzimmer', 'Kinderzimmer', 'og'], ['keller', 'Keller', null]].map(([area_id, name, floor_id]) => ({ area_id, name, floor_id })));
       if (n.type === 'config/device_registry/list') return gut([]);
       if (n.type === 'config/floor_registry/list') return gut([{ floor_id: 'eg', name: 'Erdgeschoss', level: 0 }, { floor_id: 'og', name: 'Obergeschoss', level: 1 }]);
+      if (n.type.startsWith('media_player/')) { rufe.push(n); return gut(spiel.nachricht(n)); }
+      if (n.type === 'call_service' && (['notify', 'alexa_devices', 'tts'].includes(n.domain) || (n.domain === 'media_player' && n.service_data.media_content_type === 'SPOTIFY'))) { rufe.push(n); if (n.domain === 'media_player') return ws.send(JSON.stringify({ id: n.id, type: 'result', success: false, error: { message: 'SPOTIFY is not available as a music provider' } })); return gut({}); }
+      if (n.type === 'call_service' && /^(media_player|cover|lock|scene|script|input_number|input_select|vacuum)$/.test(n.domain)) { rufe.push(n); gut({}); setTimeout(() => spiel.dienst(n), 60); return undefined; }
       if (n.type === 'call_service' && n.domain === 'mqtt') {
         rufe.push(n); gut({});
         const { topic, payload } = n.service_data, id = topic.split('/')[2], sensor = `sensor.${id}_status`;

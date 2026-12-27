@@ -1,7 +1,7 @@
 import { useState, useEffect } from '../lib/preact-htm.js';
 import { aktiv } from './module.js';
 // ---------- gemeinsamer Zustand ----------
-export const s = { geladen: false, gesperrt: false, strom: false, config: null, verbindung: null, zustaende: {}, vorgriff: {}, meldung: '', version: '', app: false, namen: {}, vorschau: null, solasi: null, solasiVerlauf: null, ungesichert: false, update: null, neuLaden: false, druck: null, terrarium: null, wetter: null, telefon: null };
+export const s = { geladen: false, gesperrt: false, strom: false, config: null, verbindung: null, zustaende: {}, vorgriff: {}, meldung: '', version: '', app: false, namen: {}, vorschau: null, solasi: null, solasiVerlauf: null, ungesichert: false, update: null, neuLaden: false, druck: null, terrarium: null, wetter: null, telefon: null, medien: [] };
 const leser = new Set();
 let fassung = 0;
 export const neu = () => { fassung++; leser.forEach((f) => f()); };
@@ -31,6 +31,7 @@ function uebernehmen(d) {
   if (d.druck) s.druck = d.druck;
   if ('wetter' in d) s.wetter = d.wetter;
   if ('telefon' in d) s.telefon = d.telefon;
+  if (d.medien) s.medien = d.medien;
   if ('terrarium' in d) s.terrarium = d.terrarium;
   if (d.verbindung) s.verbindung = d.verbindung;
   if ('solasi' in d) s.solasi = d.solasi;

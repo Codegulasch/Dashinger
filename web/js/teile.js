@@ -17,7 +17,7 @@ export const GeraetZeile = ({ id, name }) => {
     <${Schalter} an=${ein} name=${name} aus=${!ok} onClick=${() => schalten(id, !ein)} /></div>`;
 };
 
-const BEREICHE = { licht: ['light', 'switch', 'input_boolean'], schalter: ['switch', 'input_boolean', 'light', 'fan'], heizung: ['climate'], fenster: ['binary_sensor'], temperatur: ['sensor'], feuchte: ['sensor'], leistung: ['sensor'], prozent: ['sensor', 'input_number', 'number'], energie: ['sensor', 'input_number', 'number'], wasser: ['sensor', 'input_number', 'number'], muell: ['calendar', 'sensor'], alles: null };
+const BEREICHE = { licht: ['light', 'switch', 'input_boolean'], schalter: ['switch', 'input_boolean', 'light', 'fan'], heizung: ['climate'], fenster: ['binary_sensor'], temperatur: ['sensor'], feuchte: ['sensor'], leistung: ['sensor'], prozent: ['sensor', 'input_number', 'number'], energie: ['sensor', 'input_number', 'number'], wasser: ['sensor', 'input_number', 'number'], muell: ['calendar', 'sensor'], medien: ['media_player'], alles: null };
 const passend = {
   fenster: (g) => ['window', 'door', 'opening', 'garage_door'].includes(g.klasse), temperatur: (g) => g.klasse === 'temperature' || /°/.test(g.einheit), feuchte: (g) => g.klasse === 'humidity',
   muell: (g) => g.id.startsWith('calendar.') || /muell|müll|abfall|waste|tonne|leerung|abholung/i.test(g.id + ' ' + g.name),

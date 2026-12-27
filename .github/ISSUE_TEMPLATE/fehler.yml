@@ -1,0 +1,41 @@
+name: Fehler melden
+description: Etwas klappt nicht oder sieht falsch aus.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Alles hier ist öffentlich. Bitte Passwörter, Token, Rufnummern und deine Adresse aus Bildern und Protokollen entfernen.
+  - type: textarea
+    id: was
+    attributes:
+      label: "Was ist passiert?"
+      description: "Was hast du gemacht, was hast du erwartet, was kam stattdessen?"
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: "Version von Dashinger"
+      description: "Steht unter Einstellungen > Über Dashinger."
+      placeholder: "0.4.0"
+    validations: { required: true }
+  - type: input
+    id: ha
+    attributes:
+      label: "Version von Home Assistant"
+      placeholder: "2026.12.3"
+  - type: dropdown
+    id: wie
+    attributes:
+      label: "Installation"
+      options: [App in Home Assistant, Docker]
+  - type: input
+    id: geraet
+    attributes:
+      label: "Gerät und Browser"
+      placeholder: "iPhone, Safari"
+  - type: textarea
+    id: protokoll
+    attributes:
+      label: "Protokoll"
+      description: "In Home Assistant unter Einstellungen > Apps > Dashinger > Protokoll."
+      render: "text"

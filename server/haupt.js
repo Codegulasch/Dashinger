@@ -20,6 +20,8 @@ import { aktiv as modulAktiv } from '../web/js/module.js';
 
 import { vorschlag } from './einrichten.js';
 import { Fern } from './fern.js';
+import { Medien } from './medien.js';
+import { befehl, SCHALTBAR } from './kacheln.js';
 
 const HIER = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(HIER, '..', 'web');
@@ -51,7 +53,7 @@ const neustarten = () => setTimeout(() => { melden({ neustart: true }); ha.stopp
 const update = Aktualisierung({ daten: DATEN, wurzel: WURZEL, version: VERSION, speicher, Fehler, melden: (d) => melden(d), neustarten });
 
 // ---------- Zustände ----------
-const MERKMALE = ['friendly_name', 'brightness', 'supported_color_modes', 'current_temperature', 'temperature', 'min_temp', 'max_temp', 'target_temp_step', 'hvac_action', 'hvac_modes', 'unit_of_measurement', 'device_class'];
+const MERKMALE = ['friendly_name', 'brightness', 'supported_color_modes', 'current_temperature', 'temperature', 'min_temp', 'max_temp', 'target_temp_step', 'hvac_action', 'hvac_modes', 'unit_of_measurement', 'device_class', 'options', 'min', 'max', 'step', 'current_position'];
 const knapp = (id) => {
   const z = ha.zustaende.get(id);
   return z ? { z: z.state, a: Object.fromEntries(MERKMALE.filter((m) => z.attributes?.[m] != null).map((m) => [m, z.attributes[m]])) } : null;
@@ -60,7 +62,7 @@ let gebraucht = speicher.gebraucht();
 const alleZustaende = () => Object.fromEntries([...gebraucht].map((id) => [id, knapp(id)]));
 const verbindung = () => ({ eingerichtet: Boolean(heim().token), verbunden: ha.verbunden, fehler: ha.fehler, ort: ha.ort });
 const solasiTeil = () => ({ solasi: solasi.lesen(ha.zustaende), solasiVerlauf: solasi.verlauf(ha.zustaende) });
-const gesamt = () => ({ app: APP, version: VERSION, config: speicher.oeffentlich(), verbindung: verbindung(), zustaende: alleZustaende(), update: update.kurz(), druck: druckTeil(), terrarium: terrariumTeil(), wetter: wetterTeil(), telefon: an('telefon') ? telefon.lesen() : null, ...solasiTeil() });
+const gesamt = () => ({ app: APP, version: VERSION, config: speicher.oeffentlich(), verbindung: verbindung(), zustaende: alleZustaende(), update: update.kurz(), druck: druckTeil(), terrarium: terrariumTeil(), wetter: wetterTeil(), telefon: an('telefon') ? telefon.lesen() : null, medien: an('medien') ? medien.lesen() : [], ...solasiTeil() });
 
 const melden = (daten) => { const s = `data: ${JSON.stringify(daten)}\n\n`; for (const r of zuhoerer) if (!r.writableEnded) r.write(s); };
 let geaendert = new Set(), sammeln = null;
@@ -117,6 +119,9 @@ async function ansage(anfrage, url, antwort) {
   antwort.end(d.subarray(von, bis + 1));
 }
 
+// ---------- Medien ----------
+const medien = Medien({ ha, heim, config: () => speicher.daten, melden: (d) => { if (an('medien')) melden(d); }, Fehler });
+
 // ---------- Terrarium ----------
 let verwalter = null; // Darf der Token Ereignisse senden? Einmal je Verbindung gefragt.
 const terrariumTeil = () => { const t = an('terrarium') && terrarium.lesen(ha.zustaende.get(terrarium.SENSOR)); return t && { ...t, verwalter }; };
@@ -156,13 +161,14 @@ const druckPlanen = () => { druckUhr ??= setTimeout(druckMelden, 300); };
 ha.on('zustand', (id) => {
   if (solasi.IDS.has(id)) solasiUhr ??= setTimeout(solasiMelden, 200);
   if (id.startsWith('weather.')) wetter.zustand(id);
+  if (id.startsWith('media_player.')) medien.planen();
   if (id === terrarium.SENSOR) { melden({ terrarium: terrariumTeil() }); verwalterFragen(); }
   if (druck.istDrucker(ha.zustaende.get(id)) || druckAlt.includes(`"entity":"${id}"`)) druckPlanen();
   if (!gebraucht.has(id) || !zuhoerer.size) return;
   geaendert.add(id);
   sammeln ??= setTimeout(() => { melden({ zustaende: Object.fromEntries([...geaendert].map((x) => [x, knapp(x)])) }); geaendert = new Set(); sammeln = null; }, 200);
 });
-ha.on('verbindung', () => { verwalter = null; if (ha.verbunden) { kameraFuer = ''; druckPlanen(); verwalterFragen(); wetter.auffrischen(); } console.log(ha.verbunden ? 'Mit Home Assistant verbunden.' : `Home Assistant: ${ha.fehler || 'getrennt'}`); melden({ verbindung: verbindung(), zustaende: alleZustaende(), druck: druckTeil(), terrarium: terrariumTeil(), wetter: wetterTeil(), ...solasiTeil() }); });
+ha.on('verbindung', () => { verwalter = null; medien.getrennt(); if (ha.verbunden) { medien.planen(); kameraFuer = ''; druckPlanen(); verwalterFragen(); wetter.auffrischen(); } console.log(ha.verbunden ? 'Mit Home Assistant verbunden.' : `Home Assistant: ${ha.fehler || 'getrennt'}`); melden({ verbindung: verbindung(), zustaende: alleZustaende(), druck: druckTeil(), terrarium: terrariumTeil(), wetter: wetterTeil(), medien: an('medien') ? medien.lesen() : [], ...solasiTeil() }); });
 setInterval(() => { for (const r of zuhoerer) r.write(': da\n\n'); }, 25000).unref();
 
 const speichern = (teil) => { speicher.aendern(teil); gebraucht = speicher.gebraucht(); verlaufAblage = null; muellAblage = null; if (teil.verbrauch) statistik.vergessen(); if (teil.wetter) wetter.auffrischen(true); melden(gesamt()); return { stand: speicher.daten.stand }; };
@@ -172,7 +178,7 @@ const bereich = (id) => id.split('.')[0];
 async function ausfuehren(fn) { try { await fn(); return { ok: true }; } catch (e) { throw new Fehler(502, e.message); } }
 
 const schalten = ({ id, an, helligkeit }) => {
-  if (!speicher.zugeordnet('licht', 'schalter').has(id)) throw new Fehler(403, 'Dieses Gerät ist keinem Raum zugeordnet.');
+  if (!speicher.zugeordnet('licht', 'schalter').has(id) && !(speicher.gekachelt().has(id) && SCHALTBAR.includes(bereich(id)))) throw new Fehler(403, 'Dieses Gerät ist keinem Raum zugeordnet.');
   if (typeof an !== 'boolean') throw new Fehler(400, 'An oder aus fehlt.');
   const daten = {};
   if (an && helligkeit != null) {
@@ -182,7 +188,7 @@ const schalten = ({ id, an, helligkeit }) => {
   return ausfuehren(() => ha.dienst(bereich(id), an ? 'turn_on' : 'turn_off', id, daten));
 };
 const heizen = ({ id, soll }) => {
-  if (!speicher.zugeordnet('heizung').has(id)) throw new Fehler(403, 'Diese Heizung ist keinem Raum zugeordnet.');
+  if (!speicher.zugeordnet('heizung').has(id) && !(speicher.gekachelt().has(id) && bereich(id) === 'climate')) throw new Fehler(403, 'Diese Heizung ist keinem Raum zugeordnet.');
   const z = ha.zustaende.get(id), a = z?.attributes || {};
   if (!z) throw new Fehler(502, 'Diese Heizung meldet sich nicht.');
   if (typeof soll !== 'number' || soll < (a.min_temp ?? 5) || soll > (a.max_temp ?? 30)) throw new Fehler(400, 'Diese Temperatur geht hier nicht.');
@@ -190,6 +196,12 @@ const heizen = ({ id, soll }) => {
     if (z.state === 'off' && a.hvac_modes?.includes('heat')) await ha.dienst('climate', 'set_hvac_mode', id, { hvac_mode: 'heat' });
     await ha.dienst('climate', 'set_temperature', id, { temperature: soll });
   });
+};
+const kachel = ({ id, tun, wert }) => {
+  if (!speicher.gekachelt().has(id)) throw new Fehler(403, 'Dieses Gerät liegt auf keiner Kachel.');
+  const z = ha.zustaende.get(id); if (!z || z.state === 'unavailable') throw new Fehler(502, 'Dieses Gerät meldet sich nicht.');
+  const b = befehl(z, tun, wert); if (!b) throw new Fehler(400, 'Das geht mit diesem Gerät nicht.');
+  return ausfuehren(() => ha.dienst(b[0], b[1], id, b[2]));
 };
 const allesAus = () => ausfuehren(async () => {
   const nachBereich = Object.groupBy([...speicher.zugeordnet('licht')].filter((id) => ha.zustaende.get(id)?.state === 'on'), bereich);
@@ -218,14 +230,22 @@ const druckBefehl = ({ id, befehl }) => {
 const speicherSichtbar = (id) => !speicher.daten.druck.aus.includes(id);
 
 // Kamerabild über Dashinger: der Token bleibt auf dem Server.
+async function ausHA(weg, antwort) {
+  let r; try { r = await fetch(`${heim().url}${weg}`, { headers: { Authorization: `Bearer ${heim().token}` }, redirect: 'error', signal: AbortSignal.timeout(10000) }); } catch { throw new Fehler(502, 'Home Assistant liefert kein Bild.'); }
+  const typ = r.headers.get('content-type') || '';
+  if (!r.ok || !/^image\/(jpe?g|png|webp)/.test(typ) || Number(r.headers.get('content-length')) > 8e6) throw new Fehler(502, 'Home Assistant liefert kein Bild.');
+  const daten = Buffer.from(await r.arrayBuffer());
+  antwort.writeHead(200, { 'Content-Type': typ.replace('image/jpg', 'image/jpeg'), 'Content-Length': daten.length, 'Cache-Control': 'no-store' }); antwort.end(daten);
+}
 async function kamera(id, antwort) {
   const bild = kameras.get(id);
   if (!bild || !speicherSichtbar(id)) throw new Fehler(404, 'Keine Kamera.');
-  let r; try { r = await fetch(`${heim().url}/api/image_proxy/${bild}`, { headers: { Authorization: `Bearer ${heim().token}` }, redirect: 'error', signal: AbortSignal.timeout(10000) }); } catch { throw new Fehler(502, 'Home Assistant liefert kein Bild.'); }
-  const typ = r.headers.get('content-type') || '';
-  if (!r.ok || !/^image\/(jpeg|png|webp)/.test(typ) || Number(r.headers.get('content-length')) > 8e6) throw new Fehler(502, 'Home Assistant liefert kein Bild.');
-  const daten = Buffer.from(await r.arrayBuffer());
-  antwort.writeHead(200, { 'Content-Type': typ, 'Content-Length': daten.length, 'Cache-Control': 'no-store' }); antwort.end(daten);
+  return ausHA(`/api/image_proxy/${bild}`, antwort);
+}
+async function kachelBild(id, antwort) {
+  const b = bereich(String(id));
+  if (!speicher.gekachelt().has(id) || !['camera', 'image'].includes(b)) throw new Fehler(404, 'Keine Kamera.');
+  return ausHA(`/api/${b}_proxy/${id}`, antwort);
 }
 
 // Das Modell steckt als Zahlen in einem SVG, das PrintDock als Bild an Home Assistant gibt.
@@ -299,7 +319,7 @@ const fernStand = async () => {
 // ---------- Schnittstelle ----------
 const adresse = (url) => { try { wsAdresse(url); return new URL(url).href.replace(/\/+$/, ''); } catch (e) { throw new Fehler(400, e.code === 'ERR_INVALID_URL' ? 'Das ist keine gültige Adresse.' : e.message); } };
 let fehlversuche = [];
-const TEILE = { eingerichtet: pruefen.eingerichtet, module: pruefen.module, haus: pruefen.haus, namen: pruefen.namen, symbole: pruefen.symbole, muell: pruefen.muell, druck: pruefen.druck, terrarium: pruefen.terrarium, verbrauch: pruefen.verbrauch, telefon: pruefen.telefon, speichernamen: pruefen.speichernamen, energie: pruefen.energie, start: pruefen.start, energieseite: pruefen.energieseite, darstellung: pruefen.darstellung, wetter: pruefen.wetter };
+const TEILE = { medien: pruefen.medien, kacheln: pruefen.kacheln, eingerichtet: pruefen.eingerichtet, module: pruefen.module, haus: pruefen.haus, namen: pruefen.namen, symbole: pruefen.symbole, muell: pruefen.muell, druck: pruefen.druck, terrarium: pruefen.terrarium, verbrauch: pruefen.verbrauch, telefon: pruefen.telefon, speichernamen: pruefen.speichernamen, energie: pruefen.energie, start: pruefen.start, energieseite: pruefen.energieseite, darstellung: pruefen.darstellung, wetter: pruefen.wetter };
 
 const wege = {
   'GET /api/alles': () => gesamt(),
@@ -326,6 +346,11 @@ const wege = {
   'POST /api/druck': druckBefehl,
   'POST /api/terrarium': terrariumBefehl,
   'POST /api/schalten': schalten,
+  'POST /api/kachel': kachel,
+  'POST /api/medien': medien.tun,
+  'POST /api/medien/starten': medien.starten,
+  'POST /api/medien/ansagen': medien.ansagen,
+  'GET /api/medien/stoebern': (_, url) => medien.stoebern(url),
   'POST /api/heizen': heizen,
   'POST /api/alles-aus': allesAus,
   'POST /api/solasi': solasiSchalten,
@@ -418,7 +443,7 @@ const server = http.createServer(async (anfrage, antwort) => {
       return json(antwort, 200, { ok: true });
     }
     if (d.passwort && !drinnen && !gueltig(anfrage.headers.cookie, d.geheimnis)) throw new Fehler(401, 'Bitte anmelden.');
-    const modul = /^\/api\/(telefon|druck|terrarium|muell|modell|kamera)(\/|$)/.exec(url.pathname)?.[1];
+    const modul = /^\/api\/(telefon|druck|terrarium|muell|modell|kamera|medien)(\/|$)/.exec(url.pathname)?.[1];
     if (modul) brauche({ modell: 'druck', kamera: 'druck' }[modul] || modul);
     if (url.pathname === '/api/strom' && anfrage.method === 'GET') {
       antwort.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
@@ -429,6 +454,8 @@ const server = http.createServer(async (anfrage, antwort) => {
     }
     if (url.pathname === '/api/update/hochladen' && anfrage.method === 'POST') { const r = await update.hochladen(await roh(anfrage, 40e6)); melden({ update: update.kurz() }); return json(antwort, 200, r); }
     if (url.pathname === '/api/kamera' && anfrage.method === 'GET') return await kamera(url.searchParams.get('id'), antwort);
+    if (url.pathname === '/api/medien/bild' && anfrage.method === 'GET') return await medien.bild(url, antwort);
+    if (url.pathname === '/api/kachel/bild' && anfrage.method === 'GET') return await kachelBild(url.searchParams.get('id'), antwort);
     if (url.pathname === '/api/telefon/ansage' && anfrage.method === 'GET') return await ansage(anfrage, url, antwort);
     const weg = wege[`${anfrage.method} ${url.pathname}`];
     if (!weg) throw new Fehler(404, 'Nicht gefunden.');

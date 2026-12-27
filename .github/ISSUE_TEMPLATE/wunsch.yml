@@ -1,0 +1,15 @@
+name: Wunsch
+description: Eine Idee, ein Gerät oder eine Integration, die fehlt.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: was
+    attributes:
+      label: "Was fehlt dir?"
+      description: "Am besten mit einem Beispiel aus deinem Alltag."
+    validations: { required: true }
+  - type: textarea
+    id: geraet
+    attributes:
+      label: "Geht es um ein Gerät?"
+      description: "Welche Integration, und was zeigt Home Assistant dazu an (Entität, Zustand, Attribute)?"

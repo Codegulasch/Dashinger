@@ -1,7 +1,7 @@
 name: Dashinger
-version: "0.3.0"
+version: "0.4.0"
 slug: dashinger
-description: Ein Dashboard, das dein Haus zeigt. Ein Codegulasch Projekt.
+description: Beta. Ein Dashboard, das dein Haus zeigt, mit Räumen, Energie, Musik und eigenen Kacheln. Ein Codegulasch Projekt.
 url: https://github.com/Codegulasch/Dashinger
 arch:
   - aarch64

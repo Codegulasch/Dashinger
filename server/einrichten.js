@@ -9,6 +9,7 @@ const art = (id, a) => {
   if (b === 'light') return 'licht';
   if (b === 'switch') return 'schalter';
   if (b === 'climate') return 'heizung';
+  if (b === 'media_player') return 'medien';
   if (b === 'binary_sensor' && FENSTER.includes(a.device_class)) return 'fenster';
   if (b === 'sensor' && a.device_class === 'temperature') return 'temperatur';
   if (b === 'sensor' && a.device_class === 'humidity') return 'feuchte';

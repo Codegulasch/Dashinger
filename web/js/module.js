@@ -6,6 +6,7 @@ export const MODULE = [
   { id: 'wetter', name: 'Wetter', text: 'Wetter in der Szene und Aussicht' },
   { id: 'muell', name: 'Müll', text: 'Abfuhrtermine auf der Startseite' },
   { id: 'telefon', name: 'Telefon', text: 'Anrufe und Anrufbeantworter der FRITZ!Box' },
+  { id: 'medien', name: 'Musik und Medien', text: 'Lautsprecher, Spotify, Alexa und Fernseher' },
   { id: 'druck', name: '3D-Druck', text: 'Drucker aus PrintDock' },
   { id: 'terrarium', name: 'Terrarium', text: 'Lampen und Temperaturen aus Terrarion' }
 ];

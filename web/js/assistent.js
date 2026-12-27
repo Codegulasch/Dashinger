@@ -5,7 +5,7 @@ import { Module, Sicherung } from './einstellungen.js';
 import { Schalter } from './teile.js';
 import { packen, ziele } from './stockwerke.js';
 
-const anzahl = (r) => ['licht', 'schalter', 'heizung', 'fenster', 'temperatur', 'feuchte'].reduce((n, k) => n + r[k].length, 0);
+const anzahl = (r) => ['licht', 'schalter', 'heizung', 'fenster', 'temperatur', 'feuchte', 'medien'].reduce((n, k) => n + r[k].length, 0);
 
 export function Assistent() {
   const s = useStand(), [schritt, setSchritt] = useState(1), [haus, setHaus] = useState(null), [aus, setAus] = useState([]), [fehler, setFehler] = useState(''), [laeuft, setLaeuft] = useState(false), [wahl, setWahl] = useState({});

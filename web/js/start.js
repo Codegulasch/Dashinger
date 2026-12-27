@@ -11,9 +11,11 @@ import { szenenWetter, kopfwetter, tagImJahr, sollKurve, sollUm, stunde, wort, g
 import { tagesfelder } from './energie.js';
 import { mitTerrarium } from './terrarium.js';
 import { TelefonKachel } from './telefon.js';
+import { MedienKachel, mitMedien } from './medien.js';
+import { Gruppen, zustandText } from './kacheln.js';
 
 // Welcher Baustein gehört zu welchem Modul
-const VON_MODUL = { telefon: 'telefon', druck: 'druck', muell: 'muell', aussicht: 'wetter' };
+const VON_MODUL = { medien: 'medien', telefon: 'telefon', druck: 'druck', muell: 'muell', aussicht: 'wetter' };
 const mitternacht = () => new Date().setHours(0, 0, 0, 0);
 const zweistellig = (n) => String(n).padStart(2, '0');
 
@@ -27,7 +29,7 @@ function saetze(m, lichter, offen) {
   const zwei = m.soc != null ? (m.soc >= 99.5 ? 'Der Speicher ist voll.' : `Speicher bei ${Math.round(m.soc)} %.`) : offen.length === 1 ? `Fenster offen: ${offen[0].name}.` : offen.length ? `${offen.length} Räume mit offenem Fenster.` : 'Alles ruhig.';
   return [eins, zwei];
 }
-export const wertText = (id) => { const z = zustand(id); if (!z || !da(id)) return 'nicht erreichbar'; if (id.startsWith('binary_sensor.')) return z.z === 'on' ? 'an' : 'aus'; const n = Number(z.z); return (z.z !== '' && Number.isFinite(n) ? n.toLocaleString('de-DE', { maximumFractionDigits: 1 }) : z.z) + (z.a.unit_of_measurement ? ' ' + z.a.unit_of_measurement : ''); };
+export const wertText = zustandText;
 
 export function Start({ jetzt, nacht, bearbeiten }) {
   const s = useStand(), { haus, start } = s.config, ort = s.verbindung.ort || { breite: 50.5, laenge: 9 };
@@ -61,6 +63,8 @@ export function Start({ jetzt, nacht, bearbeiten }) {
     raeume: () => { const l = start.raeume.map((id) => raeume.find((r) => r.id === id)).filter(Boolean); return l.length ? html`<section class="block" key="raeume"><div class="btitel"><h2>Räume</h2><a href="#raeume">Alle</a></div><div class="kacheln">${l.map((r) => { const ok = r.licht.some(da), ein = lichtAn(r), t = temperatur(r); return html`<div class=${'karte raumkachel' + (ein ? ' an' : '')} key=${r.id}>
       <a href=${'#raeume/' + r.id}><span class="rn">${r.name}</span>${fensterOffen(r) && html`<small>Fenster offen</small>`}</a>
       <div class="ru"><a href=${'#raeume/' + r.id} class="rt" tabindex="-1" aria-hidden="true">${t != null ? grad(t) : ''}</a>${r.licht.length > 0 && html`<${Schalter} an=${ein} name=${'Licht ' + r.name} aus=${!ok} onClick=${() => r.licht.filter((id) => da(id) && an(id) === ein).forEach((id) => schalten(id, !ein))} />`}</div></div>`; })}</div></section>` : null; },
+    medien: () => html`<${MedienKachel} key="medien" />`,
+    kacheln: () => html`<${Gruppen} key="kacheln" />`,
     telefon: () => html`<${TelefonKachel} key="telefon" jetzt=${jetzt} />`,
     druck: () => html`<${DruckKachel} key="druck" nacht=${nacht} />`,
     aussicht: () => html`<${Aussicht} key="aussicht" jetzt=${jetzt} />`,
@@ -71,7 +75,7 @@ export function Start({ jetzt, nacht, bearbeiten }) {
     <div class=${"links szene" + (kurve ? " mitkurve" : "")} style=${`color:${istDunkel(hoehe) ? '#F1F4F7' : '#10161C'};background:${nacht ? '#0A121D' : '#A3C0D4'}`}>
       <${Szene} wetter=${szenenWetter(zeit, jetzt)} tag=${tagImJahr(jetzt)} kurve=${kurve} hoehe=${hoehe} t=${t} vormittag=${vormittag} nacht=${nacht} solar=${m.solar} haus=${m.haus} netz=${energieDa ? m.netz : null} speicher=${speicher} lichtOben=${!woanders && geschoss(0)} lichtUnten=${!woanders && innen.slice(1).some((_, i) => geschoss(i + 1))} fenster=${!woanders && offen.length > 0}
         regler=${(stil) => html`<input class="zeit" style=${stil} type="range" min=${VON} max=${BIS} step="0.0833" value=${t} aria-label="Durch den heutigen Tag gehen" aria-valuetext=${s1 + ' ' + s2} onInput=${(x) => { const w = Number(x.target.value); setWahl(w < tJetzt || voraus ? w : null); if (w >= tJetzt && !voraus) x.target.value = tJetzt; }} />`} />
-      <div class="ueber"><div class="kopf"><span><${Uhr} />${kopf && !woanders && html`<span class="wetterwort">${kopf.grad}<span class="wort"> ${kopf.wort}</span></span>`}</span>${woanders ? html`<button class="taste" onClick=${() => setWahl(null)}>Zu jetzt</button>` : html`<span class="tasten"><a class="taste" href="#start//bearbeiten">Bearbeiten</a>${((modul('druck') && sichtbareDrucker(s).length > 0) || (modul('terrarium') && mitTerrarium(s)) || (modul('telefon') && s.telefon)) && html`<a class="taste zahnrad" href="#einstellungen" aria-label="Einstellungen"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.5-2-3.400-2.300 1a7.6 7.6 0 0 0-2.600-1.500L14.200 2.600h-4.400l-.3 2.500A7.6 7.6 0 0 0 6.900 6.600l-2.300-1-2 3.400 2 1.500a7.6 7.6 0 0 0 0 3l-2 1.500 2 3.400 2.300-1a7.6 7.6 0 0 0 2.600 1.500l.3 2.500h4.4l.3-2.500a7.6 7.6 0 0 0 2.600-1.500l2.300 1 2-3.400z" /></svg></a>`}</span>`}</div><h1 class="titel">${s1}<br />${s2}</h1></div>
+      <div class="ueber"><div class="kopf"><span><${Uhr} />${kopf && !woanders && html`<span class="wetterwort">${kopf.grad}<span class="wort"> ${kopf.wort}</span></span>`}</span>${woanders ? html`<button class="taste" onClick=${() => setWahl(null)}>Zu jetzt</button>` : html`<span class="tasten"><a class="taste" href="#start//bearbeiten">Bearbeiten</a>${[modul('energie'), mitMedien(s), modul('druck') && sichtbareDrucker(s).length > 0, modul('terrarium') && mitTerrarium(s), modul('telefon') && s.telefon].filter(Boolean).length > 2 && html`<a class="taste zahnrad" href="#einstellungen" aria-label="Einstellungen"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.5-2-3.400-2.300 1a7.6 7.6 0 0 0-2.600-1.500L14.200 2.600h-4.400l-.3 2.500A7.6 7.6 0 0 0 6.900 6.600l-2.300-1-2 3.400 2 1.500a7.6 7.6 0 0 0 0 3l-2 1.500 2 3.400 2.300-1a7.6 7.6 0 0 0 2.600 1.500l.3 2.500h4.4l.3-2.500a7.6 7.6 0 0 0 2.600-1.500l2.300 1 2-3.400z" /></svg></a>`}</span>`}</div><h1 class="titel">${s1}<br />${s2}</h1></div>
     </div>
     <div class="rechts start">${modul('energie') && !energieDa && html`<a class="hinweis" href="#einstellungen/solasi">Solar und Speicher sind noch nicht verbunden. Jetzt einrichten.</a>`}
     ${modul('energie') && solasi && !s.solasi.lebt && html`<a class="hinweis" href="#energie">SOLASI meldet sich nicht. Die Energiewerte fehlen, bis es wieder läuft.</a>`}
@@ -83,7 +87,7 @@ const istDunkel = (h) => (h + 6) / 13 < 0.3;
 function Bearbeiten() {
   const { d, anders, setzen, verwerfen, sichern } = useEntwurf('start'), zu = () => { s.ungesichert = false; location.hash = '#start'; };
   const [auf, setAuf] = useState(false), [laeuft, setLaeuft] = useState(false), raeume = alleRaeume(), s = useStand();
-  const NAMEN = { hinweise: 'Hinweise', telefon: 'Telefon', druck: 'Druck', aussicht: 'Aussicht', raeume: 'Räume', werte: 'Eigene Werte', muell: 'Müll' }, geschoss = (id) => s.config.haus.find((g) => g.raeume.some((r) => r.id === id))?.name;
+  const NAMEN = { hinweise: 'Hinweise', medien: 'Musik', kacheln: 'Eigene Kacheln', telefon: 'Telefon', druck: 'Druck', aussicht: 'Aussicht', raeume: 'Räume', werte: 'Eigene Werte', muell: 'Müll' }, geschoss = (id) => s.config.haus.find((g) => g.raeume.some((r) => r.id === id))?.name;
   const fertig = async () => { setLaeuft(true); try { if (anders) await sichern(); zu(); } catch (e) { melden(e.message); setLaeuft(false); } };
   return html`<main class="seite himmel schmal"><div class="kopf"><button class="taste" onClick=${() => { verwerfen(); zu(); }}>Verwerfen</button><button class="taste" disabled=${laeuft} onClick=${fertig}>Fertig</button></div>
     <h1 class="titel">Startseite bearbeiten.<br />Was soll unter die Szene?</h1>
@@ -91,6 +95,7 @@ function Bearbeiten() {
     <section class="innen abschnitt"><h2 style="margin-bottom:8px">Räume</h2>
       ${d.raeume.map((id, i) => { const r = raeume.find((x) => x.id === id); return r && html`<div class="zeile" key=${id}><span class="name">${r.name}<span class="neben">${geschoss(id)}</span></span><${Pfeile} liste=${d.raeume} i=${i} name=${r.name} setzen=${(l) => setzen({ ...d, raeume: l })} /><${Schalter} an=${true} name=${r.name + ' zeigen'} onClick=${() => setzen({ ...d, raeume: d.raeume.filter((x) => x !== id) })} /></div>`; })}
       ${raeume.filter((r) => !d.raeume.includes(r.id)).map((r) => html`<div class="zeile" key=${r.id}><span class="name still">${r.name}<span class="neben">${geschoss(r.id)}</span></span><${Schalter} an=${false} name=${r.name + ' zeigen'} onClick=${() => setzen({ ...d, raeume: [...d.raeume, r.id] })} /></div>`)}</section>
+    <section class="innen abschnitt"><h2>Eigene Kacheln</h2><p class="still" style="margin:4px 0 0;font-size:15px">Rollläden, Szenen, Kameras und alles andere aus Home Assistant.</p><a class="knopf leer voll" href="#einstellungen/kacheln">Kacheln anlegen</a></section>
     <section class="innen abschnitt"><h2>Eigene Werte</h2><p class="still" style="margin:4px 0 8px;font-size:15px">Alles aus Home Assistant. Müllabfuhr und Wetter richtest du in den Einstellungen ein.</p>
       ${d.werte.map((w, i) => html`<div class="zeile" key=${w.id} style="padding:6px 0"><label class="name"><input class="suche" style="margin:0" aria-label="Name" maxlength="40" value=${w.name} onInput=${(e) => setzen({ ...d, werte: d.werte.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} /></label><${Pfeile} liste=${d.werte} i=${i} name=${w.name} setzen=${(l) => setzen({ ...d, werte: l })} /></div>`)}
       <button class="knopf leer" style="width:100%;margin-top:12px" onClick=${() => setAuf(true)}>Werte auswählen</button></section>

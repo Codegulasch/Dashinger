@@ -5,11 +5,13 @@ import { SPALTEN, MIN_B, MIN_H, MAX_RAUM_H, rechtecke, mangel, geaendert, versuc
 import { Zeichnung, Beschriftung, beschreibung, lagestil } from './plan.js';
 import { SYMBOLE, symbolVon } from './symbole.js';
 import { MOEBEL, artNachName } from './moebel.js';
+import { RaumMedien } from './medien.js';
+import { Gruppen } from './kacheln.js';
 import { MAX_GESCHOSSE, ziele, zuordnen } from './stockwerke.js';
 
-const ARTEN = [['licht', 'Licht'], ['schalter', 'Schalter'], ['heizung', 'Heizung'], ['fenster', 'Fenster'], ['temperatur', 'Temperatur'], ['feuchte', 'Feuchte']];
+const ARTEN = [['licht', 'Licht'], ['schalter', 'Schalter'], ['heizung', 'Heizung'], ['fenster', 'Fenster'], ['temperatur', 'Temperatur'], ['feuchte', 'Feuchte'], ['medien', 'Musik und Medien']];
 const neueId = () => 'r' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
-const leer = (lage) => ({ id: neueId(), name: 'Neuer Raum', ...lage, anbauten: [], seite: '', moebel: '', licht: [], schalter: [], heizung: [], fenster: [], temperatur: [], feuchte: [] });
+const leer = (lage) => ({ id: neueId(), name: 'Neuer Raum', ...lage, anbauten: [], seite: '', moebel: '', licht: [], schalter: [], heizung: [], fenster: [], temperatur: [], feuchte: [], medien: [] });
 const klemmen = (n, von, bis) => Math.max(von, Math.min(bis, n));
 const GRIFFE = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
 
@@ -110,7 +112,8 @@ export function Raeume({ ziel, bearbeiten, nacht }) {
 }
 
 function Raum({ r }) {
-  const f = feuchte(r), mehrere = (l, text, id) => (l.length > 1 || gerName(id) !== haName(id) ? gerName(id) : text), nichts = !ARTEN.some(([a]) => r[a].length);
+  const stand = useStand().config, spieler = RaumMedien({ ids: r.medien || [] });
+  const f = feuchte(r), mehrere = (l, text, id) => (l.length > 1 || gerName(id) !== haName(id) ? gerName(id) : text), nichts = !ARTEN.some(([a]) => r[a].length) && !stand.kacheln.some((g) => g.ort === r.id);
   const gruppe = (titel, zeilen) => zeilen.length > 0 && html`<div class="raumgruppe" key=${titel}><h3>${titel}</h3><div class="karte liste">${zeilen}</div></div>`;
   return html`<section class="raumkopf raumteil"><div class="btitel raumname"><h2>${r.name}</h2><span>${f != null && Math.round(f) + ' % Feuchte'}</span></div>
     ${gruppe('Licht', r.licht.map((id) => html`<${GeraetZeile} key=${id} id=${id} name=${mehrere(r.licht, 'Licht', id)} />`))}
@@ -118,6 +121,7 @@ function Raum({ r }) {
       <button class="rund" aria-label="Kälter" disabled=${!ok} onClick=${() => heizen(id, -1)}>−</button><span style="min-width:52px;text-align:center;font-size:20px">${ok && z.z === 'off' && w == null ? 'aus' : grad(w ?? null) || '–'}</span><button class="rund" aria-label="Wärmer" disabled=${!ok} onClick=${() => heizen(id, 1)}>+</button></div>`; }),
       ...r.fenster.map((id) => html`<div class="zeile" key=${id}><span class="name">${mehrere(r.fenster, 'Fenster', id)}</span><span class="wert" style="font-weight:400">${!da(id) ? 'nicht erreichbar' : an(id) ? 'offen' : 'zu'}</span></div>`)])}
     ${gruppe('Geräte', r.schalter.map((id) => html`<${GeraetZeile} key=${id} id=${id} name=${gerName(id)} />`))}
+    ${spieler?.length > 0 && gruppe('Musik und Medien', spieler)}<div class="raumkacheln"><${Gruppen} ort=${r.id} /></div>
     ${nichts && html`<div class="karte liste"><p class="still zeile" style="font-size:16px;font-weight:400;padding:12px 0">Hier ist noch kein Gerät zugeordnet. Über „Bearbeiten“ holst du welche aus Home Assistant dazu.</p></div>`}</section>`;
 }
 

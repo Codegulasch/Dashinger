@@ -57,7 +57,7 @@ test('Alte Einstellungen mit Reihen werden beim Laden umgerechnet, schon vorhand
   fs.writeFileSync(path.join(ordner, 'dashinger.json'), JSON.stringify(alt));
   const s = new Speicher(ordner); assert.equal(s.daten.stand, 7);
   assert.deepEqual(s.daten.haus[0].raeume.map((r) => [r.id, r.x, r.y, r.b, r.h]), [['a', 0, 0, 12, 8], ['b', 12, 0, 12, 8], ['c', 0, 8, 24, 8]]); assert.deepEqual(s.daten.haus[0].raeume[0].licht, ['light.a']);
-  assert.deepEqual(s.zugeordnet('licht'), new Set(['light.a'])); assert.deepEqual(s.daten.namen, {}); assert.deepEqual(s.daten.start.bausteine.map((b) => b.art), ['hinweise', 'telefon', 'druck', 'aussicht', 'raeume', 'werte', 'muell']); assert.deepEqual(s.daten.muell.quellen, []); assert.equal(s.oeffentlich().update.token, false);
+  assert.deepEqual(s.zugeordnet('licht'), new Set(['light.a'])); assert.deepEqual(s.daten.namen, {}); assert.deepEqual(s.daten.start.bausteine.map((b) => b.art), ['hinweise', 'medien', 'telefon', 'druck', 'aussicht', 'raeume', 'kacheln', 'werte', 'muell']); assert.deepEqual(s.daten.muell.quellen, []); assert.equal(s.oeffentlich().update.token, false);
   s.aendern({}); assert.equal(new Speicher(ordner).daten.haus[0].raeume.length, 3);
   fs.rmSync(ordner, { recursive: true });
 });

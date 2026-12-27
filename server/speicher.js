@@ -10,12 +10,12 @@ import { IDS as MODUL_IDS } from '../web/js/module.js';
 
 export const ARTEN = {
   licht: ['light', 'switch', 'input_boolean'], schalter: ['switch', 'input_boolean', 'light', 'fan'],
-  heizung: ['climate'], fenster: ['binary_sensor'], temperatur: ['sensor'], feuchte: ['sensor']
+  heizung: ['climate'], fenster: ['binary_sensor'], temperatur: ['sensor'], feuchte: ['sensor'], medien: ['media_player']
 };
-const raum = (id, name, breite) => ({ id, name, breite, licht: [], schalter: [], heizung: [], fenster: [], temperatur: [], feuchte: [] });
+const raum = (id, name, breite) => ({ id, name, breite, licht: [], schalter: [], heizung: [], fenster: [], temperatur: [], feuchte: [], medien: [] });
 
 export const SORTEN = () => [['Bio', 'bio', '#34b36b'], ['Papier', 'papier, blau', '#3b8eea'], ['Gelber Sack', 'gelb, wertstoff, leichtverpackung', '#e8b800'], ['Restmüll', 'rest, schwarz, grau', '#8a919c'], ['Grünabfall', 'grün, gruen, garten', '#9468c9']].map(([name, suche, farbe]) => ({ name, suche, farbe }));
-const START = ['hinweise', 'telefon', 'druck', 'aussicht', 'raeume', 'werte', 'muell'];
+const START = ['hinweise', 'medien', 'telefon', 'druck', 'aussicht', 'raeume', 'kacheln', 'werte', 'muell'];
 const SEITE = ['heute', 'wasser', 'speicher', 'phasen', 'verlauf', 'steuerung'];
 const SEITE_ALT = 'verlauf,speicher,heute,phasen,steuerung';
 export const vorlage = () => ({
@@ -40,6 +40,8 @@ export const vorlage = () => ({
   druck: { namen: {}, aus: [] },
   terrarium: { namen: {}, aus: false },
   speichernamen: {},
+  medien: { aus: [], favoriten: [] },
+  kacheln: [],
   muell: { quellen: [], tage: 14, sorten: SORTEN() },
   wetter: { quelle: '', szene: true },
   update: { repo: 'Codegulasch/Dashinger', token: '' }
@@ -139,6 +141,21 @@ export const pruefen = {
     if (namen.length > 20 || namen.some(([k]) => !k || k.length > 40)) falsch('Ungültige Speichernamen.');
     return Object.fromEntries(namen.filter(([, n]) => typeof n !== 'string' || n.trim()).map(([k, n]) => [k, text(n, 24, 'Der Name des Speichers')]));
   },
+  medien(w) {
+    const p = (id) => entitaeten([id], 'Medien', ['media_player'], 1)[0], frei = (t, max) => (typeof t === 'string' ? t.slice(0, max) : '');
+    return {
+      aus: entitaeten(w?.aus, 'Ausgeblendete Geräte', ['media_player'], 200),
+      favoriten: liste(w?.favoriten ?? [], 40, 'Favoriten').map((f) => ({ id: kennung(f?.id), name: text(f.name, 60, 'Der Name des Favoriten'), player: p(f.player),
+        ...(f.wunsch ? { wunsch: text(f.wunsch, 200, 'Der Wunsch'), anbieter: ['spotify', 'amazon', 'tunein', 'standard'].includes(f.anbieter) ? f.anbieter : 'standard' } : { typ: text(f.typ, 200, 'Die Art'), inhalt: text(f.inhalt, 2000, 'Der Inhalt'), quelle: frei(f.quelle, 200) }) }))
+    };
+  },
+  kacheln(w) {
+    const gesehen = new Set();
+    return liste(w ?? [], 30, 'Gruppen').map((g) => {
+      const id = kennung(g?.id); if (gesehen.has(id)) falsch('Eine Gruppe kommt doppelt vor.'); gesehen.add(id);
+      return { id, titel: text(g.titel, 40, 'Der Titel der Gruppe'), ort: g.ort ? kennung(g.ort) : '', geraete: entitaeten(g.geraete, 'Geräte je Gruppe', null, 24) };
+    });
+  },
   eingerichtet: (w) => w === true,
   module: (w) => (w && typeof w === 'object' && !Array.isArray(w) ? Object.fromEntries(MODUL_IDS.map((id) => [id, w[id] !== false])) : falsch('Module fehlen.')),
   darstellung: (w) => (['sonne', 'hell', 'dunkel'].includes(w) ? w : falsch('Unbekannte Darstellung.'))
@@ -156,7 +173,7 @@ export class Speicher {
   #laden() {
     const da = [this.datei, this.datei + '.bak'].filter((d) => fs.existsSync(d));
     if (!da.length) { const neu = vorlage(); this.daten = neu; this.sichern(neu); return neu; }
-    for (const d of da) { try { const roh = JSON.parse(fs.readFileSync(d, 'utf8')), x = { ...vorlage(), ...roh }; if (!('eingerichtet' in roh)) x.eingerichtet = Boolean(roh.ha?.token || roh.stand > 1); x.haus = umrechnen(x.haus); x.start = pruefen.start(x.start); x.energieseite = { bausteine: seite(x.energieseite.bausteine) }; x.verbrauch = { ...vorlage().verbrauch, ...x.verbrauch }; x.telefon = { ...vorlage().telefon, ...x.telefon }; x.module = { ...vorlage().module, ...x.module }; if (x.update?.repo === 'Codegulasch/HomeScreen') x.update = vorlage().update; return x; } catch (e) { console.error(`${d} ist nicht lesbar: ${e.message}`); } }
+    for (const d of da) { try { const roh = JSON.parse(fs.readFileSync(d, 'utf8')), x = { ...vorlage(), ...roh }; if (!('eingerichtet' in roh)) x.eingerichtet = Boolean(roh.ha?.token || roh.stand > 1); x.haus = umrechnen(x.haus).map((g) => ({ ...g, raeume: g.raeume.map((r) => ({ ...r, medien: r.medien || [] })) })); x.start = pruefen.start(x.start); x.energieseite = { bausteine: seite(x.energieseite.bausteine) }; x.verbrauch = { ...vorlage().verbrauch, ...x.verbrauch }; x.telefon = { ...vorlage().telefon, ...x.telefon }; x.module = { ...vorlage().module, ...x.module }; if (x.update?.repo === 'Codegulasch/HomeScreen') x.update = vorlage().update; return x; } catch (e) { console.error(`${d} ist nicht lesbar: ${e.message}`); } }
     // Nie still mit leeren Einstellungen überschreiben.
     throw new Error('Die Einstellungen sind beschädigt. Bitte dashinger.json im Datenordner prüfen oder umbenennen.');
   }
@@ -175,8 +192,9 @@ export class Speicher {
   }
   raeume() { return this.daten.haus.flatMap((g) => g.raeume); }
   zugeordnet(...arten) { return new Set(this.raeume().flatMap((r) => arten.flatMap((a) => r[a]))); }
+  gekachelt() { return new Set(this.daten.kacheln.flatMap((g) => g.geraete)); }
   gebraucht() {
     const e = this.daten.energie;
-    return new Set([...this.zugeordnet(...Object.keys(ARTEN)), ...e.solar, ...e.haus, ...e.netz, ...e.speicher.flatMap((s) => s.stand), ...this.daten.start.werte.map((w) => w.id)]);
+    return new Set([...this.zugeordnet(...Object.keys(ARTEN).filter((a) => a !== 'medien')), ...this.gekachelt(), ...e.solar, ...e.haus, ...e.netz, ...e.speicher.flatMap((s) => s.stand), ...this.daten.start.werte.map((w) => w.id)]);
   }
 }

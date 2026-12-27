@@ -13,7 +13,7 @@ export const MOEBEL = {
   bad: ['Bad', 62, 62, (w) => m(5, 5, w - 10, 25, WEISS, 6) + m(9, 9, w - 18, 17, '#D3E2E8', 8) + m(w - 19, 38, 14, 22, WEISS, 4) + `<ellipse cx="${w - 12}" cy="49" rx="4" ry="7" fill="#D3E2E8"/>`],
   wc: ['WC', 36, 60, (w) => m(w / 2 - 8, 4, 16, 8, WEISS) + `<ellipse cx="${w / 2}" cy="20" rx="7.5" ry="10" fill="${WEISS}"/><ellipse cx="${w / 2}" cy="20" rx="4.5" ry="6.5" fill="#D3DCE0"/>` + m(4, 40, 11, 17, WEISS, 3)]
 };
-const NACH_NAME = [['wc', /\bwc\b|toilette|klo\b/], ['bad', /bad|dusche/], ['schlaf', /schlaf/], ['kueche', /küche|kueche/], ['wohn', /wohn|stube/], ['buero', /büro|buero|arbeit|office/], ['kind', /kind|kind|baby|jugend/]];
+const NACH_NAME = [['wc', /\bwc\b|toilette|klo\b/], ['bad', /bad|dusche/], ['schlaf', /schlaf/], ['kueche', /küche|kueche/], ['wohn', /wohn|stube/], ['buero', /büro|buero|arbeit|office/], ['kind', /kind|baby|jugend/]];
 export const artNachName = (name) => NACH_NAME.find(([, re]) => re.test(String(name).toLowerCase()))?.[0] || '';
 export const moebelArt = (raum) => (raum.moebel === 'keine' ? '' : MOEBEL[raum.moebel] ? raum.moebel : artNachName(raum.name));
 export const gefliest = (raum) => ['bad', 'wc', 'kueche'].includes(moebelArt(raum));

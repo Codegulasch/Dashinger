@@ -1,38 +1,38 @@
 # Dashinger
 
-Ein Dashboard für Home Assistant, das neben Home Assistant läuft: ein Haus, das zeigt, was gerade los ist. Ein Codegulasch Projekt.
+**Das Dashboard, das dein Haus zeigt.** Dashinger macht aus Home Assistant ein Bild vom Haus: Woher kommt der Strom, wo brennt Licht, welches Fenster steht offen, was läuft gerade. Ein Codegulasch Projekt.
 
-> Dashinger entsteht gerade. Noch geplant sind eine Multimedia-Zentrale und eigene Kacheln.
+<img src="https://raw.githubusercontent.com/Codegulasch/Dashinger/main/docs/bilder/tag.webp" alt="Dashinger im Zeitraffer: ein Junitag vom Morgen bis zur Nacht" width="800">
+
+**[Im Browser ausprobieren](https://codegulasch.github.io/Dashinger/#vorschau)** · [Installieren](#installation-in-home-assistant) · [Anleitung](https://github.com/Codegulasch/Dashinger/blob/main/DOCS.md) · [Änderungen](https://github.com/Codegulasch/Dashinger/blob/main/CHANGELOG.md)
+
+> **Öffentliche Testphase.** Dashinger läuft, ist aber noch jung. Lade dir ab und zu unter „Einstellungen > Sicherung“ deinen Aufbau herunter. [Fehler und Wünsche](https://github.com/Codegulasch/Dashinger/issues/new/choose) sind willkommen.
 
 ## Was es kann
 
-- Räume als Grundriss mit Licht, Schaltern, Heizung und Fenstern, nach Stockwerken und Außenbereichen
-- Als eigene App auf Handy und Tablet, auch unterwegs
-- Module, die sich einzeln abschalten lassen: Energie, Wasser, Wetter, Müll, Telefon (FRITZ!Box), 3D-Druck (PrintDock), Terrarium (Terrarion)
-- Eine einzige Verbindung zu Home Assistant, der Token bleibt auf dem Server
+| Räume | Energie | Musik | Eigene Kacheln |
+| :-: | :-: | :-: | :-: |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Codegulasch/Dashinger/main/docs/bilder/raeume-dunkel.webp"><img src="https://raw.githubusercontent.com/Codegulasch/Dashinger/main/docs/bilder/raeume-hell.webp" alt="Grundriss mit Licht und Temperaturen" width="190"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Codegulasch/Dashinger/main/docs/bilder/energie-dunkel.webp"><img src="https://raw.githubusercontent.com/Codegulasch/Dashinger/main/docs/bilder/energie-hell.webp" alt="Solar, Speicher, Netz und Verbrauch" width="190"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Codegulasch/Dashinger/main/docs/bilder/musik-dunkel.webp"><img src="https://raw.githubusercontent.com/Codegulasch/Dashinger/main/docs/bilder/musik-hell.webp" alt="Cover, Lautstärke und Geräte" width="190"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Codegulasch/Dashinger/main/docs/bilder/kacheln-dunkel.webp"><img src="https://raw.githubusercontent.com/Codegulasch/Dashinger/main/docs/bilder/kacheln-hell.webp" alt="Rollläden, Haustür, Szene, Sensoren" width="190"></picture> |
+
+- **Räume** als Grundriss mit Licht, Schaltern, Heizung und Fenstern, nach Stockwerken und Außenbereichen
+- **Energie und Wasser** mit Tagesverlauf, Solarprognose und Vergleich über Woche, Monat und Jahr
+- **Musik** auf jedem Player aus Home Assistant. Spotify durchstöbern, Alexa Musik wünschen, Durchsagen machen
+- **Eigene Kacheln** für Rollläden, Schlösser, Szenen, Kameras, Saugroboter und beliebige Sensoren
+- **Eigene App auf Handy und Tablet**, auch unterwegs, über die vorhandene Adresse von Home Assistant
+- **Module zum Abschalten:** Energie, Wasser, Wetter, Musik, Müll, Telefon (FRITZ!Box), 3D-Druck (PrintDock), Terrarium (Terrarion)
+- Hell und dunkel, auf Wunsch mit dem echten Sonnenstand. Alles in der Oberfläche einstellbar, keine YAML-Dateien
 
 ## Installation in Home Assistant
 
-Für Home Assistant OS. Kein Token, kein Abtippen.
+Für Home Assistant OS. Ein Token ist nicht nötig.
 
-**[Dashinger-Repository in Home Assistant hinzufügen](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FCodegulasch%2FDashinger)**, dann bei Schritt 3 weitermachen. Oder von Hand:
+[![Repository zu Home Assistant hinzufügen](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FCodegulasch%2FDashinger)
 
-1. **Einstellungen > Apps > App-Store**, oben rechts die drei Punkte > **Repositories**.
-2. `https://github.com/Codegulasch/Dashinger` eintragen.
-3. **Dashinger** installieren, starten und „In der Seitenleiste anzeigen“ einschalten.
+1. Repository mit dem Knopf hinzufügen. Von Hand: **Einstellungen > Apps > App-Store**, oben rechts die drei Punkte, **Repositories**, `https://github.com/Codegulasch/Dashinger`.
+2. **Dashinger** installieren und starten.
+3. „In der Seitenleiste anzeigen“ einschalten und öffnen. Der Assistent übernimmt deine Räume.
 
-Dashinger ist dann überall erreichbar, wo dein Home Assistant erreichbar ist, mit dessen Anmeldung. Alle Benutzer von Home Assistant sehen den Eintrag.
-
-## Auf Handy und Tablet
-
-Dashinger nutzt die Adresse, unter der du Home Assistant schon erreichst (Cloudflare, Nabu Casa, VPN, eigener Proxy), und öffnet ohne dessen Oberfläche. Angemeldet wird mit dem Home-Assistant-Konto.
-
-1. Dashinger in Home Assistant öffnen, **Einstellungen > Handy und Tablet > Zugang einschalten**.
-2. Home Assistant neu starten.
-3. [Integration „Dashinger“ hinzufügen](https://my.home-assistant.io/redirect/config_flow_start/?domain=dashinger).
-4. QR-Code scannen und die Seite zum Home-Bildschirm hinzufügen.
-
-Die Adresse ist `https://DEIN-HOME-ASSISTANT/api/dashinger/`. Dafür legt die App die Integration unter `custom_components/dashinger` ab; beim Ausschalten wird der Ordner entfernt. Nach einem Update der App gilt eine geänderte Integration erst nach dem nächsten Neustart von Home Assistant.
+Wie Dashinger aufs Handy kommt und wie du Spotify und Alexa verbindest, steht in der [Anleitung](https://github.com/Codegulasch/Dashinger/blob/main/DOCS.md).
 
 ## Installation mit Docker
 
@@ -60,14 +60,15 @@ Als Home-Assistant-App kommen Updates über Home Assistant. Mit Docker in Dashin
 
 `daten/hauslicht.json` in den neuen Ordner `daten` kopieren. Dashinger übernimmt die Einstellungen beim ersten Start.
 
-## Entwickeln
+## Mitmachen
 
 ```
 npm install
 npm test
 npm run spielhaus   # nachgestelltes Home Assistant zum Ausprobieren
+npm run webseite    # Webseite und Vorschau nach docs/ bauen
 ```
 
 ## Lizenz
 
-[GNU AGPL 3.0](LICENSE). Enthält [Preact und htm](web/lib) (MIT) und die Schrift [Geist](web/schrift) (OFL).
+[GNU AGPL 3.0](LICENSE). Enthält [Preact, htm und qrcode-generator](web/lib) und die Schrift [Geist](web/schrift) (OFL).

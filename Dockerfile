@@ -1,6 +1,6 @@
 # Für die Home-Assistant-App. Docker-Installationen ohne HA nehmen compose.yaml.
 FROM node:22-alpine
-LABEL io.hass.type="app" io.hass.version="0.3.0" io.hass.arch="aarch64|amd64"
+LABEL io.hass.type="app" io.hass.version="0.4.0" io.hass.arch="aarch64|amd64"
 RUN apk add --no-cache tzdata
 WORKDIR /app
 COPY package.json ./
