@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import { mangel, umrechnen, SPALTEN, MAX_ANBAUTEN } from '../web/js/raster.js';
 import { SYMBOLE } from '../web/js/symbole.js';
 import { ROLLEN } from './statistik.js';
+import { MAX_GESCHOSSE } from '../web/js/stockwerke.js';
 import { IDS as MODUL_IDS } from '../web/js/module.js';
 
 export const ARTEN = {
@@ -21,6 +22,7 @@ export const vorlage = () => ({
   stand: 1,
   eingerichtet: false,
   ha: { url: '', token: '' },
+  fern: { an: false, schluessel: '' },
   passwort: '', geheimnis: crypto.randomBytes(32).toString('hex'),
   haus: umrechnen([
     { id: 'oben', name: 'Obergeschoss', reihen: [[raum('schlafzimmer', 'Schlafzimmer', 6), raum('kinderzimmer', 'Kinderzimmer', 5), raum('bad-oben', 'Bad', 3)]] },
@@ -69,8 +71,9 @@ export const pruefen = {
   haus(w) {
     const gesehen = new Set();
     const einmalig = (id) => { if (gesehen.has(id)) falsch('Eine Kennung kommt doppelt vor.'); gesehen.add(id); return id; };
-    const haus = liste(umrechnen(liste(w, 5, 'Geschosse')), 5, 'Geschosse').map((g) => ({
+    const haus = liste(umrechnen(liste(w, MAX_GESCHOSSE, 'Geschosse')), MAX_GESCHOSSE, 'Geschosse').map((g) => ({
       id: einmalig(kennung(g?.id)), name: text(g.name, 24, 'Der Name des Geschosses'),
+      ...(g.aussen === true && { aussen: true }),
       spalten: SPALTEN,
       raeume: liste(g.raeume, 30, 'Räume je Geschoss').map((x) => {
         const lage = (t) => ({ x: Number(t?.x), y: Number(t?.y), b: Number(t?.b), h: Number(t?.h) });
@@ -167,7 +170,7 @@ export class Speicher {
   }
   aendern(teil) { this.sichern({ ...this.daten, ...teil, stand: this.daten.stand + 1 }); }
   oeffentlich() {
-    const { ha, passwort, geheimnis, update, telefon, ...rest } = this.daten;
+    const { ha, passwort, geheimnis, update, telefon, fern, ...rest } = this.daten;
     return { ...rest, ha: { url: ha.url, token: Boolean(ha.token) }, passwort: Boolean(passwort), telefon: { ...telefon, passwort: Boolean(telefon.passwort) }, update: { repo: update.repo, token: Boolean(update.token) } };
   }
   raeume() { return this.daten.haus.flatMap((g) => g.raeume); }

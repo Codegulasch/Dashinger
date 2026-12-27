@@ -1,1 +1,3 @@
 preact-htm.js: htm 3.1.1 (Apache-2.0, siehe LICENSE-htm.txt) mit Preact (MIT, Copyright Jason Miller).
+
+qrcode.js: qrcode-generator 2 (MIT, Copyright Kazuhiko Arase). "QR Code" ist eine Marke der DENSO WAVE INCORPORATED.

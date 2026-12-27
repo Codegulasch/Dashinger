@@ -5,6 +5,7 @@ import { MODULE } from './module.js';
 import { Tonne } from './muell.js';
 import { umrechnen } from './raster.js';
 import { TelefonEinstellungen } from './telefon.js';
+import { Unterwegs } from './unterwegs.js';
 import { Uhr, Schalter, Zugeordnet, Pfeile, Rueckfrage } from './teile.js';
 
 export function Verbinden({ erst }) {
@@ -37,6 +38,7 @@ function gruppen(s) {
       ['energie', 'Energie', mitSolasi() ? 'Werte aus SOLASI' : anzahl ? 'eigene Sensoren' : 'nicht eingerichtet']]],
     ['Dashinger', [
       ['module', 'Module', `${MODULE.filter((m) => modul(m.id)).length} von ${MODULE.length} an`],
+      ...(s.app ? [['geraete', 'Handy und Tablet', 'eigene App, auch unterwegs']] : []),
       ['darstellung', 'Darstellung', ansicht[s.config.darstellung]],
       ['passwort', 'Passwort', s.config.passwort ? 'gesetzt' : 'keins gesetzt'],
       ['update', 'Update', s.update?.verfuegbar ? `Version ${s.update.verfuegbar} verfügbar` : s.update?.bereit ? `Version ${s.update.bereit} liegt bereit` : `Version ${s.version}`, Boolean(s.update?.verfuegbar || s.update?.bereit)],
@@ -61,7 +63,7 @@ function Ueber() {
     <a class="knopf voll" href=${GITHUB} target="_blank" rel="noopener noreferrer">Auf GitHub ansehen</a>
     <p class="still" style="margin-top:16px;font-size:14px">Freie Software unter der AGPL 3.0. Verwendet Preact und htm (MIT) und die Schrift Geist (OFL).</p>`;
 }
-const SEITEN = { telefon: ['Telefon', TelefonEinstellungen], homeassistant: ['Home Assistant', Heimverbindung], solasi: ['SOLASI', Solasi], startseite: ['Startseite', () => html`<${Verweis} text="Wähle, was auf der Startseite unter der Szene steht: Hinweise, Druck, Aussicht, Räume und eigene Werte." ziel="#start//bearbeiten" tun="Startseite bearbeiten" />`], raeume: ['Räume', () => html`<${Verweis} text="Räume und Geschosse anlegen, verschieben und ihnen Geräte aus Home Assistant zuordnen." ziel="#raeume//bearbeiten" tun="Räume bearbeiten" />`], energie: ['Energie', Energie], muell: ['Müll', Muell], wetter: ['Wetter', WetterSeite], druck: ['Druck', Drucker], terrarium: ['Terrarium', TerrariumSeite], darstellung: ['Darstellung', Darstellung], passwort: ['Passwort', Passwort], update: ['Update', Update], sicherung: ['Sicherung', Sicherung], module: ['Module', Module], ueber: ['Über Dashinger', Ueber] };
+const SEITEN = { geraete: ['Handy und Tablet', Unterwegs], telefon: ['Telefon', TelefonEinstellungen], homeassistant: ['Home Assistant', Heimverbindung], solasi: ['SOLASI', Solasi], startseite: ['Startseite', () => html`<${Verweis} text="Wähle, was auf der Startseite unter der Szene steht: Hinweise, Druck, Aussicht, Räume und eigene Werte." ziel="#start//bearbeiten" tun="Startseite bearbeiten" />`], raeume: ['Räume', () => html`<${Verweis} text="Räume und Geschosse anlegen, verschieben und ihnen Geräte aus Home Assistant zuordnen." ziel="#raeume//bearbeiten" tun="Räume bearbeiten" />`], energie: ['Energie', Energie], muell: ['Müll', Muell], wetter: ['Wetter', WetterSeite], druck: ['Druck', Drucker], terrarium: ['Terrarium', TerrariumSeite], darstellung: ['Darstellung', Darstellung], passwort: ['Passwort', Passwort], update: ['Update', Update], sicherung: ['Sicherung', Sicherung], module: ['Module', Module], ueber: ['Über Dashinger', Ueber] };
 const Verweis = ({ text, ziel, tun }) => html`<p class="still">${text}</p><a class="knopf voll" href=${ziel}>${tun}</a>`;
 
 export function Einstellungen({ punkt }) {

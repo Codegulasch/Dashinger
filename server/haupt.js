@@ -19,6 +19,7 @@ import { FritzFehler, adresseVon } from './fritz.js';
 import { aktiv as modulAktiv } from '../web/js/module.js';
 
 import { vorschlag } from './einrichten.js';
+import { Fern } from './fern.js';
 
 const HIER = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(HIER, '..', 'web');
@@ -36,6 +37,7 @@ const INGRESS = process.env.DASHINGER_INGRESS_IP || '172.30.32.2';
 const heim = () => (APP ? { url: process.env.DASHINGER_HA || 'http://supervisor/core', token: process.env.SUPERVISOR_TOKEN } : speicher.daten.ha);
 const vonHomeAssistant = (anfrage) => APP && anfrage.socket.remoteAddress?.replace(/^::ffff:/, '') === INGRESS;
 const ha = new HomeAssistant();
+const fern = Fern({ app: APP, port: PORT, speicher });
 const zuhoerer = new Set();
 
 class Fehler extends Error { constructor(code, text) { super(text); this.code = code; } }
@@ -288,6 +290,12 @@ async function muell() {
   return { heute, tage: m.tage, termine: muellKunde.zusammenfassen([...aus, ...sensoren]) };
 }
 
+// ---------- Handy und Tablet ----------
+const fernStand = async () => {
+  const k = ha.verbunden ? await ha.senden({ type: 'get_config' }).catch(() => null) : null;
+  return { moeglich: fern.moeglich(), an: speicher.daten.fern.an, geladen: Boolean(k?.components?.includes('dashinger')), aussen: k?.external_url || '' };
+};
+
 // ---------- Schnittstelle ----------
 const adresse = (url) => { try { wsAdresse(url); return new URL(url).href.replace(/\/+$/, ''); } catch (e) { throw new Fehler(400, e.code === 'ERR_INVALID_URL' ? 'Das ist keine gültige Adresse.' : e.message); } };
 let fehlversuche = [];
@@ -295,6 +303,13 @@ const TEILE = { eingerichtet: pruefen.eingerichtet, module: pruefen.module, haus
 
 const wege = {
   'GET /api/alles': () => gesamt(),
+  'GET /api/fern': () => fernStand(),
+  'POST /api/fern': async ({ an: ein }, _url, _antwort, _sicher, drinnen) => {
+    if (!drinnen) throw new Fehler(403, 'Das geht nur, wenn du Dashinger in Home Assistant öffnest.');
+    if (typeof ein !== 'boolean') throw new Fehler(400, 'An oder aus fehlt.');
+    try { fern.schalten(ein); } catch (e) { throw new Fehler(409, e.message); }
+    return fernStand();
+  },
   'GET /api/entitaeten': () => [...ha.zustaende.values()].map((z) => ({ id: z.entity_id, name: z.attributes?.friendly_name || z.entity_id, klasse: z.attributes?.device_class || '', einheit: z.attributes?.unit_of_measurement || '', z: z.state })).sort((a, b) => a.name.localeCompare(b.name, 'de')),
   'GET /api/verlauf': (_, url) => verlauf(Number(url.searchParams.get('von'))),
   'GET /api/muell': () => muell(),
@@ -386,9 +401,11 @@ const server = http.createServer(async (anfrage, antwort) => {
   try {
     if (!url.pathname.startsWith('/api/')) { if (!['GET', 'HEAD'].includes(anfrage.method)) throw new Fehler(405, 'Nicht erlaubt.'); return datei(anfrage, antwort, url.pathname); }
     if (url.pathname === '/api/gesund') return json(antwort, 200, { ok: true });
+    // Nach dem Ausschalten ist auch die noch geladene Integration draußen.
+    if (anfrage.headers['x-dashinger-schluessel'] && !fern.kommtVon(anfrage)) throw new Fehler(403, 'Der Zugang über Home Assistant ist ausgeschaltet.');
     // Eigener Kopf: fremde Webseiten können ihn nicht mitschicken und damit nichts schalten.
     if (anfrage.method !== 'GET' && anfrage.headers['x-dashinger'] !== '1') throw new Fehler(403, 'Anfrage abgelehnt.');
-    const d = speicher.daten, drinnen = vonHomeAssistant(anfrage);
+    const d = speicher.daten, ingress = vonHomeAssistant(anfrage), drinnen = ingress || fern.kommtVon(anfrage);
     if (APP && url.pathname.startsWith('/api/update')) throw new Fehler(409, 'Updates kommen hier über Home Assistant.');
     // Der direkte Port der App ist nur mit Passwort offen, über Home Assistant ist man schon angemeldet.
     if (APP && !drinnen && !d.passwort) throw new Fehler(403, 'Für den direkten Zugriff zuerst in Dashinger (über Home Assistant) ein Passwort setzen.');
@@ -415,7 +432,7 @@ const server = http.createServer(async (anfrage, antwort) => {
     if (url.pathname === '/api/telefon/ansage' && anfrage.method === 'GET') return await ansage(anfrage, url, antwort);
     const weg = wege[`${anfrage.method} ${url.pathname}`];
     if (!weg) throw new Fehler(404, 'Nicht gefunden.');
-    return json(antwort, 200, await weg(anfrage.method === 'GET' ? {} : await koerper(anfrage), url, antwort, sicher));
+    return json(antwort, 200, await weg(anfrage.method === 'GET' ? {} : await koerper(anfrage), url, antwort, sicher, ingress));
   } catch (e) {
     const code = e instanceof Fehler ? e.code : e instanceof Eingabefehler ? 400 : 500;
     if (code === 500) console.error(e);
@@ -426,6 +443,9 @@ const server = http.createServer(async (anfrage, antwort) => {
 
 server.listen(PORT, () => console.log(`Dashinger ${VERSION} läuft auf Port ${PORT}.`));
 if (!APP) update.taeglich();
+fern.auffrischen();
+// Ein Lebenszeichen, damit Tunnel und Proxys den ruhenden Datenstrom nicht kappen.
+setInterval(() => { for (const r of zuhoerer) if (!r.writableEnded) r.write(':\n\n'); }, 30000).unref();
 telefon.starten();
 if (heim().token) ha.starten(heim().url, heim().token);
 for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { ha.stoppen(); telefon.stoppen(); for (const r of zuhoerer) r.end(); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 2000).unref(); });

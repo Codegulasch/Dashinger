@@ -1,0 +1,6 @@
+{
+  "config": {
+    "step": { "user": { "title": "Dashinger", "description": "Dashinger wird unter der Adresse deines Home Assistant erreichbar: /api/dashinger/. Anmelden kann sich jedes Home-Assistant-Konto." } },
+    "abort": { "keine_app": "Die Dashinger-App hat noch nichts hinterlegt. Schalte in Dashinger unter Einstellungen > Handy und Tablet den Zugang ein.", "single_instance_allowed": "Dashinger ist schon eingerichtet." }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "config": {
+    "step": { "user": { "title": "Dashinger", "description": "Dashinger becomes available at your Home Assistant address: /api/dashinger/. Every Home Assistant account can sign in." } },
+    "abort": { "keine_app": "The Dashinger app has not stored its connection yet. In Dashinger, enable access under Settings > Phone and tablet.", "single_instance_allowed": "Dashinger is already set up." }
+  }
+}

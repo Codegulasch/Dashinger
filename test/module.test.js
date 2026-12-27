@@ -46,7 +46,7 @@ test('Grundriss aus den Bereichen von Home Assistant', () => {
     eintraege: [{ entity_id: 'light.decke', device_id: 'g1' }, { entity_id: 'switch.led', device_id: 'g1', entity_category: 'config' }, { entity_id: 'sensor.t', area_id: 'bad' }, { entity_id: 'binary_sensor.fenster', area_id: 'bad' }, { entity_id: 'light.weg', area_id: 'bad', disabled_by: 'user' }],
     zustaende: new Map([['light.decke', {}], ['switch.led', {}], ['light.weg', {}], ['sensor.t', { attributes: { device_class: 'temperature' } }], ['binary_sensor.fenster', { attributes: { device_class: 'window' } }]])
   });
-  assert.deepEqual(haus.map((g) => g.name), ['Obergeschoss', 'Erdgeschoss', 'Weitere']);
+  assert.deepEqual(haus.map((g) => g.name), ['Obergeschoss', 'Erdgeschoss', 'Außenbereich']);
   const [bad, wohn] = [haus[0].raeume[0], haus[1].raeume[0]];
   assert.deepEqual([bad.temperatur, bad.fenster, bad.licht], [['sensor.t'], ['binary_sensor.fenster'], []]);
   assert.deepEqual([wohn.id, wohn.licht, wohn.schalter], ['wohn-zimmer', ['light.decke'], []]);

@@ -6,7 +6,8 @@ Ein Dashboard für Home Assistant, das neben Home Assistant läuft: ein Haus, da
 
 ## Was es kann
 
-- Räume als Grundriss mit Licht, Schaltern, Heizung und Fenstern
+- Räume als Grundriss mit Licht, Schaltern, Heizung und Fenstern, nach Stockwerken und Außenbereichen
+- Als eigene App auf Handy und Tablet, auch unterwegs
 - Module, die sich einzeln abschalten lassen: Energie, Wasser, Wetter, Müll, Telefon (FRITZ!Box), 3D-Druck (PrintDock), Terrarium (Terrarion)
 - Eine einzige Verbindung zu Home Assistant, der Token bleibt auf dem Server
 
@@ -21,6 +22,17 @@ Für Home Assistant OS. Kein Token, kein Abtippen.
 3. **Dashinger** installieren, starten und „In der Seitenleiste anzeigen“ einschalten.
 
 Dashinger ist dann überall erreichbar, wo dein Home Assistant erreichbar ist, mit dessen Anmeldung. Alle Benutzer von Home Assistant sehen den Eintrag.
+
+## Auf Handy und Tablet
+
+Dashinger nutzt die Adresse, unter der du Home Assistant schon erreichst (Cloudflare, Nabu Casa, VPN, eigener Proxy), und öffnet ohne dessen Oberfläche. Angemeldet wird mit dem Home-Assistant-Konto.
+
+1. Dashinger in Home Assistant öffnen, **Einstellungen > Handy und Tablet > Zugang einschalten**.
+2. Home Assistant neu starten.
+3. [Integration „Dashinger“ hinzufügen](https://my.home-assistant.io/redirect/config_flow_start/?domain=dashinger).
+4. QR-Code scannen und die Seite zum Home-Bildschirm hinzufügen.
+
+Die Adresse ist `https://DEIN-HOME-ASSISTANT/api/dashinger/`. Dafür legt die App die Integration unter `custom_components/dashinger` ab; beim Ausschalten wird der Ordner entfernt. Nach einem Update der App gilt eine geänderte Integration erst nach dem nächsten Neustart von Home Assistant.
 
 ## Installation mit Docker
 

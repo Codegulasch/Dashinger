@@ -1,10 +1,11 @@
 import { html, useState, useEffect, useRef } from '../lib/preact-htm.js';
 import { useStand, anfrage, melden, speichern, useEntwurf, alleRaeume, lichtAn, fensterOffen, feuchte, grad, kopie, an, da, gerName, haName, heizen, heizText, soll, zustand } from './kern.js';
-import { Uhr, GeraetZeile, Zugeordnet } from './teile.js';
-import { SPALTEN, MIN_B, MIN_H, MAX_RAUM_H, rechtecke, mangel, geaendert, versuchen, freierPlatz, freieLage, anbauPlatz, zeilen } from './raster.js';
+import { Uhr, GeraetZeile, Zugeordnet, Schalter } from './teile.js';
+import { SPALTEN, MIN_B, MIN_H, MAX_RAUM_H, rechtecke, mangel, geaendert, versuchen, freierPlatz, anbauPlatz, zeilen } from './raster.js';
 import { Zeichnung, Beschriftung, beschreibung, lagestil } from './plan.js';
 import { SYMBOLE, symbolVon } from './symbole.js';
 import { MOEBEL, artNachName } from './moebel.js';
+import { MAX_GESCHOSSE, ziele, zuordnen } from './stockwerke.js';
 
 const ARTEN = [['licht', 'Licht'], ['schalter', 'Schalter'], ['heizung', 'Heizung'], ['fenster', 'Fenster'], ['temperatur', 'Temperatur'], ['feuchte', 'Feuchte']];
 const neueId = () => 'r' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
@@ -95,9 +96,9 @@ export function Raeume({ ziel, bearbeiten, nacht }) {
     <h1 class="titel">${bau ? 'Räume bearbeiten.' : lichter === 0 ? 'Alle Lichter sind aus.' : lichter === 1 ? 'In einem Raum ist Licht an.' : `In ${lichter} Räumen ist Licht an.`}<br />${bau ? 'Tippe einen Raum an.' : offen.length === 1 ? `Fenster offen: ${offen[0].name}.` : offen.length ? `Fenster offen in ${offen.length} Räumen.` : raeume.some((r) => r.fenster.length) ? 'Alle Fenster sind zu.' : ''}</h1>
     <div class="innen">
       <div class="pillen" role="group" aria-label="Geschoss" style="margin-top:14px">${haus.map((g, i) => html`<button key=${g.id} class="pille" aria-pressed=${i === o.g ? 'true' : 'false'} onClick=${() => waehlen(g.raeume[0].id)}>${g.name || 'Geschoss'}</button>`)}
-        ${bau && haus.length < 5 && html`<button class="pille neu" onClick=${() => aendern((h) => { const r = leer({ x: 0, y: 0, b: 10, h: 8 }); h.push({ id: neueId() + 'g', name: 'Neu', spalten: SPALTEN, raeume: [r] }); return r.id; })}>Geschoss dazu</button>`}</div>
+        ${bau && haus.length < MAX_GESCHOSSE && html`<button class="pille neu" onClick=${() => aendern((h) => { const r = leer({ x: 0, y: 0, b: 10, h: 8 }); h.push({ id: neueId() + 'g', name: 'Neu', spalten: SPALTEN, raeume: [r] }); return r.id; })}>Geschoss dazu</button>`}</div>
       <div class="planrahmen"><div ref=${plan} class=${'plan' + (bau ? ' bau' : '')} style=${`aspect-ratio:${SPALTEN}/${zl};--zeilen:${zl}`} onPointerDown=${start} onPointerMove=${bewegen} onPointerUp=${() => loslassen(false)} onPointerCancel=${() => loslassen(true)}>
-        <${Zeichnung} raeume=${anzeige} wahl=${raum.id} nacht=${nacht} y0=${y0} zeilen=${zl} schatten=${bau ? haus.filter((g) => g !== geschoss).map((g) => g.raeume) : []} nein=${zieh && !zieh.ok ? zieh.raum.id : null} />
+        <${Zeichnung} raeume=${anzeige} wahl=${raum.id} nacht=${nacht} y0=${y0} zeilen=${zl} aussen=${geschoss.aussen} schatten=${bau ? haus.filter((g) => g !== geschoss).map((g) => g.raeume) : []} nein=${zieh && !zieh.ok ? zieh.raum.id : null} />
         ${anzeige.flatMap((r) => rechtecke(r).map((t, i) => html`<button key=${r.id + ':' + i} class="raum" data-id=${r.id} data-teil=${i} aria-pressed=${r.id === raum.id ? 'true' : 'false'} aria-label=${i ? null : beschreibung(r)} aria-hidden=${i ? 'true' : null} tabindex=${i ? -1 : null}
           onClick=${() => waehlen(r.id, i)} onKeyDown=${taste} style=${lagestil(t, y0, zl)}></button>`))}
         ${anzeige.map((r) => html`<${Beschriftung} key=${'b' + r.id} raum=${r} nacht=${nacht} y0=${y0} zeilen=${zl} />`)}
@@ -130,9 +131,9 @@ function NameFeld({ id, namen }) {
 const SEITEN = [['', 'Automatisch'], ['o', 'Oben'], ['r', 'Rechts'], ['u', 'Unten'], ['l', 'Links']];
 
 function Werkbank({ haus, o, raum, teil, setTeil, geschoss, aendern, ersetzen, setz, lage, kann, wo, namen, symbole }) {
-  const anzahl = geschoss.raeume.length, zielG = (o.g + 1) % haus.length, geraete = ARTEN.flatMap(([a]) => raum[a]).filter((id, i, l) => l.indexOf(id) === i);
+  const anzahl = geschoss.raeume.length, geraete = ARTEN.flatMap(([a]) => raum[a]).filter((id, i, l) => l.indexOf(id) === i);
   const nehmen = (h) => { const p = wo(h, raum.id); h[p.g].raeume.splice(p.i, 1); return p; };
-  const drueben = freieLage(haus[zielG].raeume, raum), neuerPlatz = freierPlatz(geschoss.raeume), anbau = anbauPlatz(geschoss.raeume, raum), t = rechtecke(raum)[teil];
+  const neuerPlatz = freierPlatz(geschoss.raeume), anbau = anbauPlatz(geschoss.raeume, raum), t = rechtecke(raum)[teil];
   const tasten = (liste) => liste.map(([text, name, ziel]) => html`<button class="kachel" aria-label=${name} disabled=${!kann(ziel)} onClick=${() => lage(ziel)}>${text}</button>`);
   const ohne = () => ({ ...raum, anbauten: raum.anbauten.filter((_, i) => i !== teil - 1) });
   return html`<section class="innen" style="margin-top:4px">
@@ -142,7 +143,7 @@ function Werkbank({ haus, o, raum, teil, setTeil, geschoss, aendern, ersetzen, s
     <div class="vier worte" style="margin-top:8px">${tasten([['Schmaler', 'Schmaler', { b: t.b - 1 }], ['Breiter', 'Breiter', { b: t.b + 1 }], ['Niedriger', 'Niedriger', { h: t.h - 1 }], ['Höher', 'Höher', { h: t.h + 1 }]])}</div>
     <div class="paar" style="margin-top:8px"><button class="kachel" disabled=${!anbau} onClick=${() => { ersetzen({ ...raum, anbauten: [...(raum.anbauten || []), anbau] }); setTeil((raum.anbauten || []).length + 1); }}>Fläche anbauen</button>
       ${teil > 0 && html`<button class="kachel" disabled=${Boolean(mangel(geschoss.raeume, ohne()))} onClick=${() => { ersetzen(ohne()); setTeil(0); }}>Anbau entfernen</button>`}</div>
-    ${haus.length > 1 && html`<button class="kachel" style="width:100%;margin-top:8px" disabled=${anzahl < 2 || !drueben} onClick=${() => aendern((h) => { nehmen(h); h[zielG].raeume.push(drueben); return raum.id; })}>Ins Geschoss „${haus[zielG].name}“ verschieben</button>`}
+    <label class="feld">Stockwerk oder Außenbereich<select data-ort value=${geschoss.id} onChange=${(e) => { const wert = e.target.value; aendern((h) => { if (!zuordnen(h, raum.id, wert, neueId() + 'g')) { melden('Dort ist kein Platz mehr.'); return null; } return raum.id; }); }}>${ziele(haus).map((z) => html`<option key=${z.wert} value=${z.wert} selected=${z.wert === geschoss.id}>${z.neu ? z.name + ' (neu)' : z.name}</option>`)}</select></label>
     <div class="abschnitt" style="margin-top:20px"><p class="still" style="font-size:15px;margin-bottom:8px">Geräte aus Home Assistant</p>${ARTEN.map(([art, name]) => html`<${Zugeordnet} key=${raum.id + art} name=${name} art=${art} ids=${raum[art]} hinweis=${raum.name} setzen=${(ids) => setz({ [art]: ids })} />`)}</div>
     <label class="feld">Möbel im Grundriss<select data-moebel value=${raum.moebel || ''} onChange=${(e) => setz({ moebel: e.target.value })}><option value="">Automatisch nach Raumname (${artNachName(raum.name) ? MOEBEL[artNachName(raum.name)][0] : 'keine'})</option>${Object.entries(MOEBEL).map(([k, [n]]) => html`<option key=${k} value=${k}>${n}</option>`)}<option value="keine">Keine</option></select></label>
     ${raum.fenster.length > 0 && html`<label class="feld">Fenster an der Wand<select value=${raum.seite || ''} onChange=${(e) => setz({ seite: e.target.value })}>${SEITEN.map(([w, n]) => html`<option key=${w} value=${w}>${n}</option>`)}</select></label>`}
@@ -151,6 +152,7 @@ function Werkbank({ haus, o, raum, teil, setTeil, geschoss, aendern, ersetzen, s
       <option value="">Automatisch (${SYMBOLE[symbolVon(namen.d[id] || haName(id))][0]})</option>${Object.entries(SYMBOLE).map(([k, [n]]) => html`<option key=${k} value=${k}>${n}</option>`)}<option value="keins">Keins</option></select></label>`)}</div>`}
     <div class="paar" style="margin-top:16px"><button class="knopf" disabled=${!neuerPlatz || anzahl >= 30} onClick=${() => aendern((h) => { const r = leer(neuerPlatz); h[o.g].raeume.push(r); return r.id; })}>Raum dazu</button><button class="knopf rot" disabled=${anzahl < 2} onClick=${() => aendern((h) => { nehmen(h); return h[o.g].raeume[0].id; })}>Raum löschen</button></div>
     <label class="feld" style="margin-top:28px">Geschoss<input maxlength="24" value=${geschoss.name} onInput=${(e) => aendern((h) => { h[o.g].name = e.target.value; })} /></label>
+    <div class="zeile" style="margin-top:8px"><span class="name">Außenbereich<span class="neben unter">Ohne Wände und Möbel, zählt nicht zur Hausfassade</span></span><${Schalter} an=${Boolean(geschoss.aussen)} name="Außenbereich" onClick=${() => aendern((h) => { if (h[o.g].aussen) delete h[o.g].aussen; else h[o.g].aussen = true; })} /></div>
     <div class="paar" style="margin-top:12px"><button class="knopf leer" disabled=${o.g === 0} onClick=${() => aendern((h) => { [h[o.g - 1], h[o.g]] = [h[o.g], h[o.g - 1]]; })}>Weiter nach vorn</button><button class="knopf rot" disabled=${haus.length < 2} onClick=${() => aendern((h) => { h.splice(o.g, 1); return h[0].raeume[0].id; })}>Geschoss löschen</button></div>
   </section>`;
 }

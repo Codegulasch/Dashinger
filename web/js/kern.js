@@ -14,6 +14,8 @@ export async function anfrage(weg, methode = 'GET', daten) {
   const datei = typeof Blob !== 'undefined' && daten instanceof Blob;
   try { r = await fetch('api/' + weg, { method: methode, headers: methode === 'GET' ? {} : { 'Content-Type': datei ? 'application/zip' : 'application/json', 'X-Dashinger': '1' }, body: datei ? daten : daten && JSON.stringify(daten) }); } catch { throw new Error('Dashinger ist gerade nicht erreichbar.'); }
   let j; try { j = await r.json(); } catch { throw new Error('Unerwartete Antwort. Ist die Anmeldung davor abgelaufen?'); }
+  // Über die Adresse von Home Assistant zeigt ein neues Laden dort die Anmeldung.
+  if (r.status === 401 && j.anmelden) { location.reload(); throw new Error(j.fehler); }
   if (r.status === 401 && weg !== 'anmelden') { s.gesperrt = true; neu(); }
   if (!r.ok) throw new Error(j.fehler || 'Das hat nicht geklappt.');
   return j;

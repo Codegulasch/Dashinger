@@ -362,3 +362,8 @@ audio { display: none; } .spur { width: 100%; margin: 6px 0 0; accent-color: var
 .punkt { display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 5px; background: #3FC380; }
 .klingelt { position: fixed; max-width: 520px; margin: 0 auto; z-index: 20; top: 12px; left: 12px; right: 12px; display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 22px; background: #F7F9FA; color: #10161C; box-shadow: 0 14px 40px rgba(0,0,0,.45); --mu: #59636D; --tx: #10161C; --rand: #8C969F; } .klingelt .kreis { flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 25px; background: #2E9C64; color: #FFF; } .klingelt .nn b { font-size: 21px; line-height: 25px; font-weight: 600; } .klingelt .knopf { min-height: 44px; padding: 0 16px; }
 @media (min-width: 960px) { .telefonraster { display: grid; grid-template-columns: minmax(360px, 480px) minmax(0, 640px); grid-auto-flow: row dense; gap: 0 20px; padding: 0 16px; align-items: start; } .telefonraster .spalte { grid-column: 1; } .telefonraster .anrufblock { grid-column: 2; grid-row: span 3; } .rechts.energieblock { padding-top: 24px; } }
+
+.zeile select.ort { display: block; width: 100%; max-width: 240px; height: 40px; margin: 8px 0 4px; padding: 0 10px; border: 1px solid var(--rand); border-radius: 10px; background: var(--flaeche); color: var(--tx); font-size: 15px; }
+.zeile select.ort:disabled { opacity: .4; }
+.seite.anmeldung { min-height: 100vh; padding: 20vh 24px 24px; }
+.seite.anmeldung .still { margin-top: 10px; }

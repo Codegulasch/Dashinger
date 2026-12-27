@@ -25,7 +25,7 @@ export function Energie({ jetzt, nacht, ziel }) {
     steuerung: () => solasi && html`<section class="block" key="r"><div class="btitel"><h2>SOLASI</h2></div><div class="karte regel"><${Steuerung} x=${solasi} /></div></section>`
   };
   return html`<main class="seite teilung">
-    <div class="links szene energie" style=${`color:${(hoehe + 6) / 13 < 0.3 ? '#F1F4F7' : '#10161C'}`}><${Szene} ...${m} wetter=${szenenWetter(jetzt, jetzt)} tag=${tagImJahr(jetzt)} hoehe=${hoehe} t=${t} vormittag=${vormittag} nacht=${nacht} lichtOben=${s.config.haus[0]?.raeume.some(lichtAn)} lichtUnten=${s.config.haus.slice(1).some((g) => g.raeume.some(lichtAn))} fenster=${alleRaeume().some(fensterOffen)} />
+    <div class="links szene energie" style=${`color:${(hoehe + 6) / 13 < 0.3 ? '#F1F4F7' : '#10161C'}`}><${Szene} ...${m} wetter=${szenenWetter(jetzt, jetzt)} tag=${tagImJahr(jetzt)} hoehe=${hoehe} t=${t} vormittag=${vormittag} nacht=${nacht} lichtOben=${s.config.haus.filter((g) => !g.aussen)[0]?.raeume.some(lichtAn)} lichtUnten=${s.config.haus.filter((g) => !g.aussen).slice(1).some((g) => g.raeume.some(lichtAn))} fenster=${alleRaeume().some(fensterOffen)} />
       <div class="ueber"><div class="kopf"><${Uhr} /><a class="taste" href="#einstellungen/energie">Bearbeiten</a></div><h1 class="titel">${eins}<br />${zwei}</h1></div></div>
     <div class="rechts start energieblock"><${Zeitraum} wahl=${art} />
       ${!da && (s.config.energie.solasi === false ? html`<a class="hinweis" href="#einstellungen/energie">Noch sind keine Sensoren zugeordnet. Jetzt zuordnen.</a>` : html`<a class="hinweis" href="#einstellungen/solasi">SOLASI ist in Home Assistant nicht zu finden. Verbindung ansehen.</a>`)}

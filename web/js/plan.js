@@ -42,7 +42,7 @@ function Heizkoerper({ wand, s: richtung, heizt, farbe }) {
   return html`<g stroke=${heizt ? '#E2562A' : farbe} stroke-width="3" vector-effect="non-scaling-stroke">${Array.from({ length: rippen }, (_, i) => { const u = ende - lang + (i + 0.5) * lang / rippen, a = amRand(wand, richtung, u, 0.25), b = amRand(wand, richtung, u, 0.65); return html`<line key=${i} x1=${a[0]} y1=${a[1]} x2=${b[0]} y2=${b[1]} vector-effect="non-scaling-stroke" />`; })}</g>`;
 }
 
-export function Zeichnung({ raeume, wahl, nacht, y0, zeilen, schatten = [], nein }) {
+export function Zeichnung({ raeume, wahl, nacht, y0, zeilen, schatten = [], nein, aussen = false }) {
   const wand = nacht ? '#66747F' : '#FAFAF8', liste = waende(raeume), schein = [], rippen = [];
   const bild = raeume.map((r) => {
     const t = groesstes(r), lampen = r.licht.map((id, i) => {
@@ -67,8 +67,8 @@ export function Zeichnung({ raeume, wahl, nacht, y0, zeilen, schatten = [], nein
       <linearGradient id="p-dunkel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0C131C" stop-opacity="0" /><stop offset=".55" stop-color="#0C131C" stop-opacity=".7" /><stop offset="1" stop-color="#0C131C" stop-opacity=".85" /></linearGradient>
       <filter id="p-moebel" x="-10%" y="-10%" width="130%" height="130%"><feDropShadow dx="1.5" dy="2" stdDeviation="1.6" flood-color="#0B141D" flood-opacity=".4" /></filter>
       <radialGradient id="g-licht"><stop offset="0" stop-color="#FFE8AA" stop-opacity=".95" /><stop offset=".45" stop-color="#FFD682" stop-opacity=".5" /><stop offset="1" stop-color="#FFD682" stop-opacity="0" /></radialGradient></defs>
-    ${bild.map(({ r, lampen, boden, farbton, abdunkeln, dunkel }) => { const haupt = groesstes(r), schrift = Math.min(haupt.h, 5.2), decke = (fill, opacity) => rechtecke(r).map((t) => html`<rect x=${t.x} y=${t.y} width=${t.b} height=${t.h} fill=${fill} opacity=${opacity} />`); return html`<g key=${r.id} clip-path=${`url(#k-${r.id})`}>${decke(boden, 1)}${decke(farbton, 0.42)}
-      <g dangerouslySetInnerHTML=${{ __html: moebel(r, haupt) }}></g>${abdunkeln && decke(abdunkeln[0], abdunkeln[1])}
+    ${bild.map(({ r, lampen, boden, farbton, abdunkeln, dunkel }) => { const haupt = groesstes(r), schrift = Math.min(haupt.h, 5.2), decke = (fill, opacity) => rechtecke(r).map((t) => html`<rect x=${t.x} y=${t.y} width=${t.b} height=${t.h} fill=${fill} opacity=${opacity} />`); return html`<g key=${r.id} clip-path=${`url(#k-${r.id})`}>${decke(aussen ? '#AFC39A' : boden, 1)}${decke(farbton, 0.42)}
+      <g dangerouslySetInnerHTML=${{ __html: aussen ? '' : moebel(r, haupt) }}></g>${abdunkeln && decke(abdunkeln[0], abdunkeln[1])}
       <rect x=${haupt.x} y=${haupt.y} width=${haupt.b} height=".28" fill="#0B141D" opacity=".18" /><rect x=${haupt.x} y=${haupt.y} width=".28" height=${haupt.h} fill="#0B141D" opacity=".14" />
       ${lampen.filter((l) => l.p).map((l, i) => { const t = groesstes(r); return html`<circle key=${i} cx=${l.x} cy=${l.y} r=${Math.max(t.b, t.h) * (0.45 + l.p * 0.005)} fill="url(#g-licht)" opacity=${0.5 + l.p / 200} />`; })}
       ${schein.filter((x) => x[0] === r.id).map(([, p, gross, farbe], i) => html`<g key=${'s' + i}><radialGradient id=${`s-${r.id}-${i}`}><stop offset="0" stop-color=${farbe} /><stop offset="1" stop-color=${farbe} stop-opacity="0" /></radialGradient><circle cx=${p[0]} cy=${p[1]} r=${gross} fill=${`url(#s-${r.id}-${i})`} /></g>`)}
@@ -76,7 +76,7 @@ export function Zeichnung({ raeume, wahl, nacht, y0, zeilen, schatten = [], nein
       ${r.id === wahl && html`<path d=${strecke(waende([r]))} fill="none" stroke=${nein === r.id ? '#D4432F' : nacht ? '#FFFFFF' : '#10161C'} stroke-width="10" vector-effect="non-scaling-stroke" />`}
       ${r.id === nein && html`<g>${rechtecke(r).map((t, i) => html`<rect key=${i} x=${t.x} y=${t.y} width=${t.b} height=${t.h} fill="rgba(212,67,47,.35)" />`)}</g>`}</g>`; })}
     ${schatten.map((g, i) => html`<path key=${'sch' + i} d=${strecke(waende(g))} fill="none" stroke=${nacht ? '#FFFFFF' : '#10161C'} stroke-opacity=".28" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke" />`)}
-    <path d=${strecke(liste)} fill="none" stroke=${wand} stroke-width="5" stroke-linecap="square" vector-effect="non-scaling-stroke" />
+    <path d=${strecke(liste)} fill="none" stroke=${wand} stroke-width=${aussen ? 2 : 5} stroke-dasharray=${aussen ? '7 5' : null} stroke-linecap="square" vector-effect="non-scaling-stroke" />
     ${bild.map(({ r, lampen, dunkel }) => { const richtung = fensterSeite(liste, r), rand = seite(liste, r.id, richtung)[0]; return html`<g key=${r.id}>${rand && r.fenster.length > 0 && html`<${Fenster} raum=${r} wand=${rand} s=${richtung} nacht=${nacht} licht=${lichtAn(r)} />`}
       ${lampen.map((l, i) => (l.p ? html`<circle key=${i} cx=${l.x} cy=${l.y} r=".32" fill="#FFF" stroke="#FFE296" stroke-width="3" vector-effect="non-scaling-stroke" />` : html`<circle key=${i} cx=${l.x} cy=${l.y} r=".3" fill="none" stroke=${dunkel ? 'rgba(241,244,247,.45)' : 'rgba(16,22,28,.4)'} stroke-width="1.5" vector-effect="non-scaling-stroke" />`))}</g>`; })}
     ${rippen}
