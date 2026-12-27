@@ -1,0 +1,116 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+import { spielhaus, TOKEN } from './spielhaus.js';
+import { spielbox, BENUTZER, PASSWORT } from './spielbox.js';
+import { alsPcm, adresseVon, anrufeAus } from '../server/fritz.js';
+import { ausPrefs } from '../server/statistik.js';
+import { zeitraum, auswerten, aufteilen } from '../web/js/rechnen.js';
+
+const PORT = 18191, B = `http://127.0.0.1:${PORT}`, daten = fs.mkdtempSync(path.join(os.tmpdir(), 'dashinger-'));
+let ha, box, p, keks = '';
+const warte = (ms) => new Promise((r) => setTimeout(r, ms));
+const bis = async (fn, was) => { for (let i = 0; i < 160; i++) { if (await fn()) return; await warte(50); } assert.fail('Nicht eingetreten: ' + was); };
+const ruf = async (weg, methode = 'GET', d) => { const r = await fetch(B + '/api/' + weg, { method: methode, headers: { 'Content-Type': 'application/json', 'X-Dashinger': '1', cookie: keks }, body: d && JSON.stringify(d) }); return { code: r.status, d: await r.json() }; };
+const stand = async () => (await ruf('alles')).d;
+const starten = async () => { p = spawn(process.execPath, ['server/start.js'], { cwd: new URL('..', import.meta.url).pathname, env: { ...process.env, PORT, DATEN: daten, DASHINGER_FRITZ_MONITOR: box.monitorPort }, stdio: ['ignore', 'pipe', 'inherit'] }); await bis(async () => { try { return (await fetch(B + '/api/gesund')).ok; } catch { return false; } }, 'Start'); };
+before(async () => { ha = await spielhaus(); box = await spielbox(); await starten(); await ruf('verbinden', 'POST', { url: ha.url, token: TOKEN }); await bis(async () => (await stand()).verbindung.verbunden, 'HA'); });
+after(async () => { await new Promise((r) => { p.on('exit', r); p.kill('SIGTERM'); }); ha.zu(); box.zu(); fs.rmSync(daten, { recursive: true }); });
+
+test('Falsches Passwort wird abgelehnt, das richtige verbindet und bleibt geheim', async () => {
+  assert.equal((await ruf('telefon/verbinden', 'POST', { adresse: box.adresse, benutzer: BENUTZER, passwort: 'falsch' })).code, 400);
+  assert.equal((await ruf('telefon/verbinden', 'POST', { adresse: 'http://a/b c', benutzer: BENUTZER, passwort: 'x' })).code, 400);
+  assert.equal((await stand()).telefon, null);
+  assert.equal((await ruf('telefon/verbinden', 'POST', { adresse: box.adresse, benutzer: BENUTZER, passwort: PASSWORT })).code, 200);
+  const s = await stand();
+  assert.ok(!JSON.stringify(s).includes(PASSWORT));
+  assert.equal(s.config.telefon.passwort, true);
+  assert.equal((await ruf('telefon/verbinden', 'POST', { adresse: '127.0.0.1:1', benutzer: BENUTZER, passwort: '' })).code, 400, 'gespeichertes Passwort nur an dieselbe Box');
+});
+test('Anrufliste, Nachrichten, Internet und Gäste-WLAN kommen an', async () => {
+  const t = (await stand()).telefon;
+  assert.equal(t.fehler, '');
+  assert.deepEqual(t.anrufe.slice(0, 4).map((a) => a.art), ['weg', 'weg', 'ab', 'weg']);
+  assert.equal(t.anrufe[0].nummer, '0151230001');
+  assert.equal(t.anrufe[6].name, 'Oma Gerda', 'Name aus dem Telefonbuch');
+  assert.equal(t.anrufe[8].name, 'Pizzeria Roma & Söhne');
+  assert.deepEqual(t.nachrichten.map((n) => [n.name, n.neu]), [['Autohaus Lindner', true], ['Oma Gerda', false]]);
+  assert.ok(!('pfad' in t.nachrichten[0]));
+  assert.deepEqual(t.internet, { verbunden: true, max: 100, jetzt: 3 });
+  assert.deepEqual(t.gast, { an: false, name: 'Gast' });
+});
+test('Aufnahme kommt als PCM, auch in Teilstücken', async () => {
+  const r = await fetch(B + '/api/telefon/ansage?tam=0&nr=1'), d = Buffer.from(await r.arrayBuffer());
+  assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'audio/wav');
+  assert.equal(d.readUInt16LE(20), 1); assert.equal(d.length, 44 + 32000);
+  const teil = await fetch(B + '/api/telefon/ansage?tam=0&nr=1', { headers: { range: 'bytes=0-1' } });
+  assert.equal(teil.status, 206); assert.equal(teil.headers.get('content-range'), `bytes 0-1/${d.length}`); assert.equal((await teil.arrayBuffer()).byteLength, 2);
+  assert.equal((await fetch(B + '/api/telefon/ansage?tam=0&nr=7')).status, 502);
+});
+test('Gehört, löschen, ausschalten', async () => {
+  assert.equal((await ruf('telefon/gehoert', 'POST', { tam: 0, nr: 1 })).code, 200);
+  assert.equal((await stand()).telefon.nachrichten[0].neu, false);
+  assert.equal((await ruf('telefon/loeschen', 'POST', { tam: 0, nr: 0, zeit: 'alt' })).code, 502, 'veraltete Liste löscht nichts');
+  const n = (await stand()).telefon.nachrichten[1];
+  assert.equal((await ruf('telefon/loeschen', 'POST', { tam: 0, nr: n.nr, zeit: n.zeit })).code, 200);
+  assert.equal((await stand()).telefon.nachrichten.length, 1);
+  assert.equal((await ruf('telefon/beantworter', 'POST', { tam: 0, an: false })).code, 200);
+  assert.equal((await stand()).telefon.tam[0].an, false);
+  assert.equal((await ruf('telefon/gast', 'POST', { an: true })).code, 200);
+  assert.equal(box.lage.gast, true);
+});
+test('Klingeln erscheint und verschwindet, ausgeblendet bleibt es weg', async () => {
+  await bis(async () => (await stand()).telefon.monitor, 'Anrufmonitor');
+  box.klingeln('06648911');
+  await bis(async () => (await stand()).telefon.klingelt, 'klingelt');
+  assert.equal((await stand()).telefon.klingelt.name, 'Oma Gerda');
+  box.auflegen();
+  await bis(async () => !(await stand()).telefon.klingelt, 'aufgelegt');
+  const c = (await stand()).config;
+  assert.equal((await ruf('config', 'PUT', { stand: c.stand, telefon: { ...c.telefon, einblenden: false, box: false, adresse: 'boese.example' } })).code, 200);
+  const s = await stand();
+  assert.equal(s.config.telefon.adresse, box.adresse, 'Adresse ändert nur das Verbinden');
+  box.klingeln('06648911'); await warte(200);
+  assert.equal((await stand()).telefon.klingelt, null); assert.equal((await stand()).telefon.gast, null);
+  assert.equal((await ruf('telefon/gast', 'POST', { an: false })).code, 502);
+});
+test('Nach falscher Anmeldung klopft Dashinger nicht weiter', async () => {
+  await new Promise((r) => { p.on('exit', r); p.kill('SIGTERM'); });
+  const datei = path.join(daten, 'dashinger.json'), d = JSON.parse(fs.readFileSync(datei)); d.telefon.passwort = 'geändert'; fs.writeFileSync(datei, JSON.stringify(d));
+  await starten();
+  await ruf('telefon/neu', 'POST', {});
+  assert.match((await stand()).telefon.fehler, /Passwort/);
+  const vorher = box.lage.falsch;
+  await ruf('telefon/neu', 'POST', {}); await ruf('telefon/neu', 'POST', {});
+  assert.equal(box.lage.falsch, vorher);
+  assert.equal((await ruf('telefon/trennen', 'POST', {})).code, 200);
+  assert.equal((await stand()).telefon, null);
+});
+test('Statistik: Zähler aus dem Energie-Dashboard, Auswahl geht vor', async () => {
+  await bis(async () => (await stand()).verbindung.verbunden, 'HA');
+  const von = zeitraum('heute', Date.now()).von, r = (await ruf(`statistik?von=${von}&schritt=5minute`)).d;
+  assert.deepEqual(r.quellen.wasser, ['sensor.wasser_haus']); assert.deepEqual(r.quellen.garten, ['sensor.wasser_garten']);
+  assert.ok(r.reihen.bezug.length > 100);
+  assert.equal(r.zaehler.wasser[0].wert, 571.392);
+  const c = (await stand()).config;
+  assert.equal((await ruf('config', 'PUT', { stand: c.stand, verbrauch: { ...c.verbrauch, wasser: ['sensor.wasser_garten'] } })).code, 200);
+  assert.deepEqual((await ruf(`statistik?von=${von}&schritt=5minute`)).d.quellen.wasser, ['sensor.wasser_garten']);
+  assert.equal((await ruf('statistik?von=0&schritt=day')).code, 400);
+  assert.equal((await ruf(`statistik?von=${von}&schritt=week`)).code, 400);
+});
+test('Rechnen: Aufteilung, Zeiträume, Prefs in beiden Formen', () => {
+  const t = aufteilen({ bezug: 11.3, solar: 1.4, geladen: 0.5, entladen: 0.3 });
+  assert.deepEqual([t.haus, t.direkt, t.speicher, t.netz].map((w) => Math.round(w * 10) / 10), [12.5, 0.9, 0.3, 11.3]);
+  assert.equal(aufteilen({ bezug: null }), null);
+  const jetzt = new Date(2026, 11, 27, 12).getTime();
+  assert.equal(zeitraum('woche', jetzt).eimer.length, 7); assert.equal(zeitraum('monat', jetzt).eimer.length, 27); assert.equal(zeitraum('jahr', jetzt).eimer.length, 12);
+  assert.equal(zeitraum('monat', new Date(2027, 2, 31, 12).getTime()).davor.at(-1)[1], new Date(2027, 2, 1).getTime(), 'März 31 gegen den ganzen Februar');
+  assert.equal(zeitraum('heute', jetzt).davor.at(-1)[1], new Date(2026, 11, 26, 12).getTime(), 'gestern bis zur selben Uhrzeit');
+  const r = zeitraum('heute', jetzt), h = new Date(2026, 11, 27, 3).getTime(), a = auswerten({ bezug: [[h, 1], [h + 3e5, 0.5]], solar: [] }, r.eimer);
+  assert.equal(a.ganz.haus, 1.5); assert.equal(a.eimer[3].netz, 1.5); assert.equal(a.eimer[4].haus, null);
+  assert.deepEqual(ausPrefs({ energy_sources: [{ type: 'grid', stat_energy_from: 'sensor.a', stat_energy_to: 'sensor.b' }] }).einspeisung, ['sensor.b']);
+  assert.equal(adresseVon('http://Fritz.box/').text, 'fritz.box'); assert.throws(() => adresseVon('a@b'));
+  assert.equal(alsPcm(Buffer.from('kein wav')).toString(), 'kein wav');
+  assert.equal(anrufeAus('<Call><Type>9</Type><Date>01.01.26 10:00</Date></Call>').length, 0);
+});

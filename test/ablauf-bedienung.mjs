@@ -1,0 +1,24 @@
+// Bedienung und Sonderfälle: Not-Aus, Ausfall, ungespeicherte Änderungen, eigene Sensoren
+export default async ({ha,ruf,js,cdp,groesse,zu,bild,warte,fehler,dialogAntwort})=>{
+ const klick=(t)=>js(`(()=>{const e=[...document.querySelectorAll('dialog[open] button, button, a, summary')].filter(x=>x.textContent.trim()===${JSON.stringify(t)}||x.getAttribute('aria-label')===${JSON.stringify(t)});const d=e.find(x=>x.closest('dialog'))||e[0];if(!d)return 'FEHLT';d.click();return 'ok'})()`);
+ const text=()=>js('document.body.innerText'); const pr=(n,x)=>console.log(x?'ok  ':'FEHL',n);
+ await groesse('handy'); await zu('#energie'); await js(`document.querySelector('.knopf.rot').scrollIntoView({block:'center'})`);
+ await klick('Not-Aus'); await warte(200); await bild('1-frage'); pr('noch nicht ausgelöst',ha.z.get('switch.solasi_not_aus').state==='off');
+ await js(`document.querySelector('dialog .gefahr').click()`); await warte(900); pr('Not-Aus ausgelöst',ha.z.get('switch.solasi_not_aus').state==='on'); await bild('2-gestoppt',true);
+ await klick('SOLASI fortsetzen'); await warte(150); await klick('Fortsetzen'); await warte(900); pr('fortgesetzt',ha.z.get('switch.solasi_not_aus').state==='off');
+ await klick('Regelung'); await warte(150); await klick('Abbrechen'); await warte(300); pr('Abbrechen lässt an',ha.z.get('switch.solasi_regelung').state==='on');
+ await klick('Regelung'); await warte(150); await klick('Ausschalten'); await warte(900); pr('Regelung aus',ha.z.get('switch.solasi_regelung').state==='off'); pr('zeigt nur an',(await text()).includes('zeigt nur an'));
+ await klick('Regelung'); await warte(150); await klick('Einschalten'); await warte(900);
+ ha.solasi({pv_w:0,house_w:1450,grid_w:840,surplus_w:-840,empty_units:['GARAGE'],avg_soc:30,units:[{name:'DACH',soc:41,bat:610,cap:10,kwh:4.1},{name:'GARAGE',soc:12,bat:0,cap:5,kwh:.6},{name:'Balkonspeicher',soc:-1,cap:2.7,kwh:null}]}); await ruf('alles').then(a=>ruf('config','PUT',{stand:a.config.stand,darstellung:'dunkel'})); await warte(600); await js('scrollTo(0,0)'); await bild('3-dunkel-drei',true);
+ ha.setz('sensor.solasi_heartbeat','stopped'); await warte(500); await bild('4-ausfall'); await zu('#start'); await bild('5-start-ausfall'); ha.setz('sensor.solasi_heartbeat',new Date().toISOString()); ha.solasi(); await ruf('alles').then(a=>ruf('config','PUT',{stand:a.config.stand,darstellung:'sonne'})); await warte(500);
+ await js(`(()=>{const e=document.querySelector('.zeit');e.value=7;e.dispatchEvent(new Event('input',{bubbles:true}))})()`); await warte(400); await bild('6-rueckblick'); pr('Rückblick',(await text()).includes('Um 07:00 Uhr.'));
+ await zu('#start//bearbeiten'); await klick('Hinweise zeigen'); await warte(100); dialogAntwort(false); await zu('#raeume'); pr('Bleibt beim Bearbeiten',(await js('location.hash'))==='#start//bearbeiten'&&(await text()).includes('Startseite bearbeiten')); 
+ await klick('Fertig'); await warte(500); pr('gespeichert',(await ruf('alles')).config.start.bausteine[0].an===false&&(await js('location.hash'))==='#start');
+ const vorher=fehler.length; await zu('#raeume//bearbeiten'); await js(`(()=>{const e=document.querySelector('.feld input');e.value='Stube';e.dispatchEvent(new Event('input',{bubbles:true}))})()`); await warte(100); await klick('Fertig'); await warte(500); pr('Raum umbenannt',(await ruf('alles')).config.haus[0].raeume[0].name==='Stube'); pr('keine Rückfrage nach Fertig',fehler.length===vorher);
+ await zu('#raeume/kinderzimmer'); pr('Raum gewählt',(await text()).includes('Kinderzimmer')); await klick('Bearbeiten'); await warte(400); await klick('Verwerfen'); await warte(300); pr('zurück zum Raum',(await js('location.hash'))==='#raeume/kinderzimmer');
+ await zu('#einstellungen/solasi'); await klick('SOLASI verwenden'); await warte(500); await zu('#energie'); await bild('7-ohne-alles');
+ let c=(await ruf('alles')).config; await ruf('config','PUT',{stand:c.stand,energie:{solasi:false,solar:['sensor.solar'],haus:['sensor.haus'],netz:['sensor.netz'],speicher:[{name:'Dach',kwh:10,stand:['sensor.dach_soc']}]}}); await warte(900); await js('scrollTo(0,0)'); await bild('8-von-hand');
+ await zu('#einstellungen/energie'); await klick('Speicher dazu'); await warte(300); await bild('9-sichern'); await klick('Speichern'); await warte(500); pr('Speicher gespeichert',(await ruf('alles')).config.energie.speicher.length===2); pr('Leiste weg',!(await js(`!!document.querySelector('.sichern')`)));
+ await zu('#mehr'); pr('alter Link',(await text()).includes('Verbindungen'));
+ c=(await ruf('alles')).config; await ruf('config','PUT',{stand:c.stand,energie:{...c.energie,solasi:true}}); await groesse('breit'); await zu('#energie'); await warte(300); await bild('a-breit'); await groesse('quer'); await warte(300); await bild('b-quer'); await zu('#raeume//bearbeiten'); await bild('c-quer-raeume');
+}

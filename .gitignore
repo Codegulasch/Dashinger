@@ -1,0 +1,4 @@
+node_modules/
+daten/*
+!daten/.gitkeep
+.DS_Store

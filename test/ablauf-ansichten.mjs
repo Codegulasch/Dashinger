@@ -1,0 +1,2 @@
+// Alle Seiten in sechs Größen aufnehmen, waagerechten Überlauf melden
+export default async ({ruf,js,G,groesse,zu,bild,warte})=>{ for(const k of Object.keys(G)){await groesse(k);await warte(300);for(const h of ['start','raeume','energie','einstellungen','einstellungen/energie','einstellungen/solasi','start//bearbeiten']){await zu('#'+h);await bild(k+'-'+h.replace(/\W+/g,'_'));const u=await js('document.documentElement.scrollWidth-innerWidth');if(u>0)console.log('Überlauf',k,h,u)}} }

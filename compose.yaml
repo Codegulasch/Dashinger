@@ -1,0 +1,19 @@
+# Docker Compose. Auf TrueNAS: Apps > Discover Apps > Menü mit den drei Punkten > Install via YAML.
+# /pfad/zu/dashinger durch den Ordner ersetzen, in dem dieses Repo liegt (kommt zweimal vor).
+services:
+  dashinger:
+    image: node:22-alpine
+    user: "568:568"
+    command: ["node", "/app/server/start.js"]
+    environment:
+      DATEN: /daten
+      PORT: "8190"
+      TZ: Europe/Berlin
+    ports:
+      - "8190:8190"
+    volumes:
+      - /pfad/zu/dashinger:/app:ro
+      - /pfad/zu/dashinger/daten:/daten
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
