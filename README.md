@@ -14,6 +14,8 @@ Ein Dashboard für Home Assistant, das neben Home Assistant läuft: ein Haus, da
 
 Für Home Assistant OS. Kein Token, kein Abtippen.
 
+**[Dashinger-Repository in Home Assistant hinzufügen](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FCodegulasch%2FDashinger)**, dann bei Schritt 3 weitermachen. Oder von Hand:
+
 1. **Einstellungen > Apps > App-Store**, oben rechts die drei Punkte > **Repositories**.
 2. `https://github.com/Codegulasch/Dashinger` eintragen.
 3. **Dashinger** installieren, starten und „In der Seitenleiste anzeigen“ einschalten.
