@@ -1,5 +1,11 @@
 # Änderungen
 
+## Nächste Version
+
+- Ohne SOLASI führt alles zu den eigenen Sensoren, SOLASI erscheint nur noch, wenn es da ist.
+- Der Assistent schlägt ohne SOLASI passende Sensoren für Solar, Hausverbrauch, Netz und Speicher vor.
+- Unter Module lassen sich SOLASI, PrintDock, Hcalory und Nullwatt dazu installieren.
+
 ## 0.4.1
 
 - Behoben: Nach einem Update konnte „Da ist etwas schiefgegangen“ erscheinen, wenn der Browser noch alte Dateien im Zwischenspeicher hatte.

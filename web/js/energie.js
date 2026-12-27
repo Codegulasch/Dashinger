@@ -14,8 +14,8 @@ export function Energie({ jetzt, nacht, ziel }) {
   const s = useStand(), m = energieJetzt(), ort = s.verbindung.ort || { breite: 50.5, laenge: 9 }, solasi = mitSolasi() ? s.solasi : null, da = solasi || vonHand();
   const st = useStatistik(art, jetzt), an = (k) => (k !== 'wasser' || modul('wasser')) && s.config.energieseite.bausteine.find((b) => b.art === k)?.an !== false;
   const hoehe = sonnenhoehe(jetzt, ort.breite, ort.laenge), vormittag = hoehe < sonnenhoehe(jetzt + 6e5, ort.breite, ort.laenge), t = (jetzt - mitternacht()) / 36e5;
-  const eins = !da ? 'Hier fehlt noch' : m.solar == null ? 'Energie im Haus.' : m.solar > 20 ? `${wattText(m.solar)} vom Dach.` : 'Gerade kommt keine Sonne.';
-  const zwei = !da ? 'die Solaranlage.' : solasi && !solasi.lebt ? 'SOLASI meldet sich nicht.' : m.netz == null ? '' : m.netz < -20 ? `${wattText(-m.netz)} ins Netz.` : `${wattText(Math.max(0, m.netz))} aus dem Netz.`;
+  const eins = !da ? 'Energie ist noch' : m.solar == null ? 'Energie im Haus.' : m.solar > 20 ? `${wattText(m.solar)} vom Dach.` : 'Gerade kommt keine Sonne.';
+  const zwei = !da ? 'nicht eingerichtet.' : solasi && !solasi.lebt ? 'SOLASI meldet sich nicht.' : m.netz == null ? '' : m.netz < -20 ? `${wattText(-m.netz)} ins Netz.` : `${wattText(Math.max(0, m.netz))} aus dem Netz.`;
   const teil = {
     heute: () => html`<${StromHeute} key="h" st=${st} solasi=${solasi} jetzt=${jetzt} />`,
     wasser: () => html`<${WasserHeute} key="w" st=${st} jetzt=${jetzt} />`,
@@ -28,7 +28,7 @@ export function Energie({ jetzt, nacht, ziel }) {
     <div class="links szene energie" style=${`color:${(hoehe + 6) / 13 < 0.3 ? '#F1F4F7' : '#10161C'}`}><${Szene} ...${m} wetter=${szenenWetter(jetzt, jetzt)} tag=${tagImJahr(jetzt)} hoehe=${hoehe} t=${t} vormittag=${vormittag} nacht=${nacht} lichtOben=${s.config.haus.filter((g) => !g.aussen)[0]?.raeume.some(lichtAn)} lichtUnten=${s.config.haus.filter((g) => !g.aussen).slice(1).some((g) => g.raeume.some(lichtAn))} fenster=${alleRaeume().some(fensterOffen)} />
       <div class="ueber"><div class="kopf"><${Uhr} /><a class="taste" href="#einstellungen/energie">Bearbeiten</a></div><h1 class="titel">${eins}<br />${zwei}</h1></div></div>
     <div class="rechts start energieblock"><${Zeitraum} wahl=${art} />
-      ${!da && (s.config.energie.solasi === false ? html`<a class="hinweis" href="#einstellungen/energie">Noch sind keine Sensoren zugeordnet. Jetzt zuordnen.</a>` : html`<a class="hinweis" href="#einstellungen/solasi">SOLASI ist in Home Assistant nicht zu finden. Verbindung ansehen.</a>`)}
+      ${!da && html`<a class="hinweis" href="#einstellungen/energie">Noch sind keine Sensoren zugeordnet. Jetzt zuordnen.</a>`}
       ${solasi && !solasi.lebt && html`<p class="hinweis" role="status">SOLASI meldet sich nicht. Aktuelle Werte fehlen, bis es wieder läuft. Prüfe in Home Assistant, ob das Add-on gestartet ist.</p>`}
       ${solasi?.lebt && !solasi.zaehler && html`<p class="hinweis" role="status">Der Netzzähler liefert keine Werte. SOLASI kann gerade nicht richtig regeln.</p>`}
       ${art === 'heute' ? s.config.energieseite.bausteine.filter((b) => an(b.art)).map((b) => teil[b.art]()) : html`<${Zeitblick} art=${art} st=${st} jetzt=${jetzt} mitWasser=${an('wasser')} />`}

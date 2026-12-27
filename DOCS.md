@@ -37,7 +37,13 @@ Unter **Einstellungen > Eigene Kacheln** eine Gruppe anlegen, einen Ort wählen 
 
 ## Energie
 
+SOLASI ist nicht nötig. Jeder Leistungssensor aus Home Assistant reicht. Findet der Assistent passende Sensoren, schlägt er sie gleich vor. Ist SOLASI installiert, übernimmt Dashinger dessen Werte von selbst.
+
 Leistungen ordnest du unter **Einstellungen > Energie** zu. Tageswerte und Vergleiche kommen aus den Zählern im Energie-Dashboard von Home Assistant.
+
+## Dazu installieren
+
+Unter **Einstellungen > Module** führen Knöpfe zu SOLASI, PrintDock, Hcalory und Nullwatt. Installiert wird in Home Assistant selbst, dafür braucht es Home Assistant OS.
 
 ## Sicherung
 

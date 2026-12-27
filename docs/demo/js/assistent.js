@@ -1,6 +1,7 @@
 // Erste Einrichtung: Räume aus Home Assistant übernehmen, Module wählen, fertig.
 import { html, useState, useEffect } from '../lib/preact-htm.js';
-import { useStand, anfrage, speichern, melden } from './kern.js';
+import { useStand, anfrage, speichern, melden, modul, vonHand } from './kern.js';
+import { Energieschritt, hatVorschlag } from './energieschritt.js';
 import { Module, Sicherung } from './einstellungen.js';
 import { Schalter } from './teile.js';
 import { packen, ziele } from './stockwerke.js';
@@ -8,8 +9,8 @@ import { packen, ziele } from './stockwerke.js';
 const anzahl = (r) => ['licht', 'schalter', 'heizung', 'fenster', 'temperatur', 'feuchte', 'medien'].reduce((n, k) => n + r[k].length, 0);
 
 export function Assistent() {
-  const s = useStand(), [schritt, setSchritt] = useState(1), [haus, setHaus] = useState(null), [aus, setAus] = useState([]), [fehler, setFehler] = useState(''), [laeuft, setLaeuft] = useState(false), [wahl, setWahl] = useState({});
-  const laden = () => { setFehler(''); anfrage('bereiche').then((r) => { setHaus(r.haus); setAus(r.haus.flatMap((g) => g.raeume).filter((x) => !anzahl(x)).map((x) => x.id)); }, (e) => setFehler(e.message)); };
+  const s = useStand(), [schritt, setSchritt] = useState(1), [haus, setHaus] = useState(null), [aus, setAus] = useState([]), [fehler, setFehler] = useState(''), [laeuft, setLaeuft] = useState(false), [wahl, setWahl] = useState({}), [energie, setEnergie] = useState(null);
+  const laden = () => { setFehler(''); anfrage('bereiche').then((r) => { setHaus(r.haus); setEnergie(r.energie); setAus(r.haus.flatMap((g) => g.raeume).filter((x) => !anzahl(x)).map((x) => x.id)); }, (e) => setFehler(e.message)); };
   useEffect(() => { if (s.verbindung.verbunden) laden(); }, [s.verbindung.verbunden]);
   const gewaehlt = packen((haus || []).map((g) => ({ ...g, raeume: g.raeume.filter((r) => !aus.includes(r.id)) })), wahl);
   const moeglich = ziele(haus || []);
@@ -17,9 +18,11 @@ export function Assistent() {
   const uebernehmen = () => speichere({ haus: gewaehlt, start: { ...s.config.start, raeume: gewaehlt.flatMap((g) => g.raeume).slice(0, 4).map((r) => r.id) } }, () => setSchritt(2));
   const fertig = () => speichere({ eingerichtet: true }, () => { location.hash = '#start'; });
 
-  const titel = schritt === 1 ? html`Willkommen bei Dashinger.<br />Deine Räume.` : html`Fast fertig.<br />Was brauchst du?`;
-  return html`<main class="seite himmel schmal assistent"><div class="kopf"><span class="still">Schritt ${schritt} von 2</span></div><h1 class="titel">${titel}</h1><div class="innen" style="margin-top:16px">
-    ${schritt === 2 ? html`<${Module} />${s.app && html`<p class="still">Aufs Handy bringst du Dashinger danach unter Einstellungen > Handy und Tablet.</p>`}<button class="knopf voll" disabled=${laeuft} onClick=${fertig}>Los geht’s</button>` : html`
+  // Ohne SOLASI schlägt ein dritter Schritt eigene Sensoren vor.
+  const mitEnergie = modul('energie') && !s.solasi && !vonHand() && hatVorschlag(energie), schritte = mitEnergie || schritt === 3 ? 3 : 2;
+  const titel = schritt === 3 ? html`Noch eins.<br />Dein Strom.` : schritt === 1 ? html`Willkommen bei Dashinger.<br />Deine Räume.` : html`Fast fertig.<br />Was brauchst du?`;
+  return html`<main class="seite himmel schmal assistent"><div class="kopf"><span class="still">Schritt ${schritt} von ${schritte}</span></div><h1 class="titel">${titel}</h1><div class="innen" style="margin-top:16px">
+    ${schritt === 3 ? html`<${Energieschritt} vorschlag=${energie} fertig=${fertig} />` : schritt === 2 ? html`<${Module} />${s.app && html`<p class="still">Aufs Handy bringst du Dashinger danach unter Einstellungen > Handy und Tablet.</p>`}<button class="knopf voll" disabled=${laeuft} onClick=${mitEnergie ? () => setSchritt(3) : fertig}>${mitEnergie ? 'Weiter' : 'Los geht’s'}</button>` : html`
       ${!s.verbindung.verbunden && html`<p class="still">${s.verbindung.fehler || 'Home Assistant wird verbunden …'}</p>`}
       ${fehler && html`<p role="alert" style="color:var(--rot)">${fehler}</p><button class="knopf leer voll" onClick=${laden}>Noch einmal</button>`}
       ${haus && !haus.length && html`<p class="still">In Home Assistant sind noch keine Bereiche angelegt. Du kannst die Räume später selbst anlegen.</p>`}

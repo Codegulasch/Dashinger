@@ -1,6 +1,7 @@
 import { html, useState, useEffect } from '../lib/preact-htm.js';
 import { BAUFORMEN, bauform } from './druckerbild.js';
 import { useStand, anfrage, speichern, melden, gerName, alleRaeume, mitSolasi, useEntwurf, useUngesichert, kurznamen, modul } from './kern.js';
+import { Erweiterungen } from './erweiterungen.js';
 import { MODULE } from './module.js';
 import { Tonne } from './muell.js';
 import { umrechnen } from './raster.js';
@@ -28,7 +29,7 @@ function gruppen(s) {
   const liste = [
     ['Verbindungen', [
       ['homeassistant', 'Home Assistant', s.verbindung.verbunden ? 'verbunden' : 'getrennt', !s.verbindung.verbunden],
-      ['solasi', 'SOLASI', e.solasi === false ? 'ausgeschaltet' : !so ? 'nicht gefunden' : so.lebt ? 'verbunden' : 'meldet sich nicht', e.solasi !== false && so && !so.lebt],
+      ...(so ? [['solasi', 'SOLASI', e.solasi === false ? 'ausgeschaltet' : so.lebt ? 'verbunden' : 'meldet sich nicht', e.solasi !== false && !so.lebt]] : []),
       ['telefon', 'Telefon', !s.config.telefon.passwort ? 'nicht eingerichtet' : s.telefon?.fehler ? 'Fehler' : 'verbunden', Boolean(s.telefon?.fehler)]]],
     ['Zuhause', [
       ['startseite', 'Startseite', `${s.config.start.raeume.length} Räume, ${s.config.start.werte.length} ${s.config.start.werte.length === 1 ? 'eigener Wert' : 'eigene Werte'}`],
@@ -58,7 +59,7 @@ export function Module() {
   const gefunden = { medien: s.medien.length, energie: s.solasi || Object.values(s.config.energie).some((w) => Array.isArray(w) && w.length), wetter: s.wetter?.quelle, muell: s.config.muell.quellen.length, telefon: s.config.telefon.passwort, druck: s.druck?.length, terrarium: s.terrarium };
   const setzen = async (id) => { setLaeuft(true); try { await speichern({ module: { ...s.config.module, [id]: !modul(id) } }); } catch (e) { melden(e.message); } setLaeuft(false); };
   return html`<p class="still">Schalte ab, was du nicht brauchst. Zuordnungen bleiben erhalten.</p>
-    <div class="liste-zeilen">${MODULE.map((m) => html`<div class="zeile" key=${m.id}><span class="name">${m.name}<span class="neben unter">${m.text}${modul(m.id) && m.id in gefunden && !gefunden[m.id] ? ' · noch nichts gefunden' : ''}</span></span><${Schalter} an=${modul(m.id)} name=${'Modul ' + m.name} aus=${laeuft} onClick=${() => setzen(m.id)} /></div>`)}</div>`;
+    <div class="liste-zeilen">${MODULE.map((m) => html`<div class="zeile" key=${m.id}><span class="name">${m.name}<span class="neben unter">${m.text}${modul(m.id) && m.id in gefunden && !gefunden[m.id] ? ' · noch nichts gefunden' : ''}</span></span><${Schalter} an=${modul(m.id)} name=${'Modul ' + m.name} aus=${laeuft} onClick=${() => setzen(m.id)} /></div>`)}</div><${Erweiterungen} />`;
 }
 const GITHUB = 'https://github.com/Codegulasch/Dashinger';
 function Ueber() {
@@ -103,7 +104,7 @@ function Solasi() {
     <div class="liste-zeilen"><div class="zeile"><span class="name">SOLASI verwenden<span class="neben unter">Ausgeschaltet gelten die Sensoren unter „Energie“</span></span><${Schalter} an=${an} name="SOLASI verwenden" aus=${laeuft} onClick=${los} /></div>
     <div class="zeile"><span class="name">Verbindung</span><span class="wert">${!so ? 'nicht gefunden' : so.lebt ? 'steht' : 'SOLASI meldet sich nicht'}</span></div>
     ${so && html`<div class="zeile"><span class="name">Speicher</span><span class="wert">${so.speicher.map((x) => x.name).join(', ') || 'keine'}</span></div><div class="zeile"><span class="name">Schalten über MQTT</span><span class="wert">${so.schalter.regelung != null && so.schalter.notaus != null ? 'möglich' : 'nicht möglich'}</span></div>`}</div>
-    ${!so && html`<p class="still">In Home Assistant fehlt „sensor.solasi“. Prüfe dort, ob das Add-on SOLASI läuft.</p>`}`;
+    ${!so && html`<p class="still">SOLASI ist nicht installiert oder läuft nicht. Du brauchst es nicht: eigene Sensoren trägst du unter <a href="#einstellungen/energie">Energie</a> ein.</p><a class="knopf voll" href="#einstellungen/module">SOLASI installieren</a>`}`;
 }
 
 // Kurze Namen für die Speicher aus SOLASI, so wie sie in Dashinger stehen sollen.
