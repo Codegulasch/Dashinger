@@ -167,6 +167,7 @@ dialog::backdrop { background: rgba(5, 10, 16, .5); }
 .liste-zeilen { margin-top: 12px; } .liste-zeilen .zeile:first-child { border-top: 0; }
 .liste-zeilen + .liste-zeilen { border-top: 1px solid var(--li); }
 .zeile .wert { min-width: 0; overflow-wrap: anywhere; }
+.zeile .dazu { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; } .zeile .dazu a.knopf { margin: 0; min-height: 44px; padding: 0 16px; font-size: 15px; }
 details { margin-top: 12px; } summary { min-height: 44px; display: flex; align-items: center; gap: 10px; list-style: none; font-weight: 500; cursor: pointer; }
 .sichern { position: sticky; bottom: 88px; z-index: 4; display: flex; gap: 10px; margin: 16px -8px 0; padding: 8px; border-radius: 32px; background: var(--flaeche); box-shadow: 0 6px 24px rgba(5, 10, 16, .22); } .sichern .knopf { flex: 1; }
 .einstellungen > .titel { min-height: 0; }

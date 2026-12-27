@@ -10,7 +10,7 @@
   },
   "scripts": {
     "start": "node server/start.js",
-    "test": "node --test test/module.test.js test/app.test.js test/dashinger.test.js test/update.test.js test/raster.test.js test/telefon.test.js test/aussen.test.js test/medien.test.js test/webseite.test.js",
+    "test": "node --test test/module.test.js test/app.test.js test/dashinger.test.js test/update.test.js test/raster.test.js test/telefon.test.js test/aussen.test.js test/medien.test.js test/webseite.test.js test/energievorschlag.test.js",
     "spielhaus": "node test/spielhaus.js",
     "webseite": "node webseite/bauen.mjs"
   },

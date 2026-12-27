@@ -38,10 +38,34 @@ export function grundriss({ bereiche, etagen, geraete, eintraege, zustaende }) {
   }));
 }
 
+// Sucht für den Assistenten nach passenden Sensoren. Nur was am Namen erkennbar ist:
+// ein falsch geratener Sensor fällt später kaum auf, ein fehlender lässt sich leicht nachtragen.
+const MUSTER = {
+  netz: /netz(?!teil|werk)|\bgrid\b|stromz[aä]hler|smart ?meter|shelly ?3 ?em|tibber/,
+  solar: /solar|\bpv\b|photovolta|wechselrichter|inverter|balkon/,
+  haus: /hausverbrauch|hauslast|hausleistung|\bhouse\b|home (load|consumption|power)|gesamtverbrauch/
+};
+const SPEICHER = /solarbank|speicher|solix|powerwall|marstek|zendure|noah|hausakku|battery storage/;
+export function energievorschlag(zustaende) {
+  const aus = { solar: [], haus: [], netz: [], speicher: [] };
+  for (const [id, z] of zustaende) {
+    const a = z.attributes || {}, name = String(a.friendly_name || id), suche = `${id} ${name}`.toLowerCase().replace(/[._]+/g, ' ');
+    if (!id.startsWith('sensor.') || id.startsWith('sensor.solasi')) continue;
+    const eintrag = { id, name, wert: z.state, einheit: a.unit_of_measurement || '' };
+    if (a.device_class === 'power' && ['W', 'kW'].includes(a.unit_of_measurement)) {
+      // Ein Zähler am Netz darf „Solar“ im Namen tragen, umgekehrt nicht.
+      const rolle = Object.keys(MUSTER).find((r) => MUSTER[r].test(suche));
+      if (rolle) aus[rolle].push(eintrag);
+    } else if (a.device_class === 'battery' && a.unit_of_measurement === '%' && SPEICHER.test(suche)) aus.speicher.push(eintrag);
+  }
+  for (const k of Object.keys(aus)) aus[k] = aus[k].sort((x, y) => x.name.localeCompare(y.name, 'de')).slice(0, k === 'speicher' ? 6 : 20);
+  return aus;
+}
+
 export async function vorschlag(ha) {
   const liste = (type) => ha.senden({ type });
   const [bereiche, geraete, eintraege] = await Promise.all(['config/area_registry/list', 'config/device_registry/list', 'config/entity_registry/list'].map(liste));
   // Ältere Versionen von Home Assistant kennen keine Etagen.
   const etagen = await liste('config/floor_registry/list').catch(() => []);
-  return { haus: grundriss({ bereiche, etagen, geraete, eintraege, zustaende: ha.zustaende }) };
+  return { haus: grundriss({ bereiche, etagen, geraete, eintraege, zustaende: ha.zustaende }), energie: energievorschlag(ha.zustaende) };
 }
