@@ -56,9 +56,6 @@ Gebraucht wird Docker oder etwas, das Docker-Compose-Dateien annimmt (zum Beispi
 
 Als Home-Assistant-App kommen Updates über Home Assistant. Mit Docker in Dashinger unter **Einstellungen > Update**. Dafür muss ein Passwort gesetzt sein, denn wer Code einspielt, kommt an den Token.
 
-## Umstieg vom Vorgänger „Hauslicht“
-
-`daten/hauslicht.json` in den neuen Ordner `daten` kopieren. Dashinger übernimmt die Einstellungen beim ersten Start.
 
 ## Mitmachen
 
