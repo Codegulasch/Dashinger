@@ -71,3 +71,9 @@ test('Modul aus: keine Player, keine Befehle', async () => {
   const c = (await ruf('alles')).d.config; await ruf('config', 'PUT', { stand: c.stand, module: { ...c.module, medien: false } });
   assert.deepEqual((await ruf('alles')).d.medien, []); assert.equal((await ruf('medien', 'POST', { id: 'media_player.spotify', tun: 'pause' })).code, 403);
 });
+test('Nach einem Update mischen sich keine alten Dateien ein', async () => {
+  const W = 'http://127.0.0.1:18395/', r = await fetch(W), t = await r.text(), app = /src="(v\/[^"]+\/js\/app\.js)"/.exec(t)[1];
+  assert.equal(r.headers.get('cache-control'), 'no-store'); assert.ok(!/(src|href)="(js|schrift|stil)/.test(t));
+  assert.equal((await fetch(W + app)).status, 200); assert.equal((await fetch(W + app.replace(/v\/[^/]+/, 'v/0.0.1'))).status, 404);
+  assert.equal((await fetch(W + app.replace('js/app.js', '..%2f..%2fpackage.json'))).status, 404); assert.equal((await fetch(W + 'stil.css')).status, 200);
+});

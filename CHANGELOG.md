@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.4.1
+
+- Behoben: Nach einem Update konnte „Da ist etwas schiefgegangen“ erscheinen, wenn der Browser noch alte Dateien im Zwischenspeicher hatte.
+- Die Fehlerseite nennt jetzt den Grund.
+
 ## 0.4.0
 
 Erste öffentliche Testversion.

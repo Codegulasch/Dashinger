@@ -79,7 +79,7 @@ export function Start({ jetzt, nacht, bearbeiten }) {
     </div>
     <div class="rechts start">${modul('energie') && !energieDa && html`<a class="hinweis" href="#einstellungen/solasi">Solar und Speicher sind noch nicht verbunden. Jetzt einrichten.</a>`}
     ${modul('energie') && solasi && !s.solasi.lebt && html`<a class="hinweis" href="#energie">SOLASI meldet sich nicht. Die Energiewerte fehlen, bis es wieder läuft.</a>`}
-    ${start.bausteine.filter((b) => b.an && modul(VON_MODUL[b.art])).map((b) => teil[b.art]())}</div>
+    ${start.bausteine.filter((b) => b.an && modul(VON_MODUL[b.art])).map((b) => teil[b.art]?.())}</div>
   </main>`;
 }
 const istDunkel = (h) => (h + 6) / 13 < 0.3;

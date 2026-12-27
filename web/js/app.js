@@ -42,7 +42,7 @@ function App() {
     addEventListener('beforeunload', (e) => { if (s.ungesichert) e.preventDefault(); }); addEventListener('hashchange', f); const u = setInterval(() => setJetzt(Date.now()), 30000); return () => { removeEventListener('hashchange', f); clearInterval(u); }; }, []);
   const ort = s.verbindung?.ort || { breite: 50.5, laenge: 9 }, art = s.config?.darstellung || 'sonne', nacht = art === 'dunkel' || (art === 'sonne' && istNacht(s.vorschau ?? sonnenhoehe(jetzt, ort.breite, ort.laenge)));
   useEffect(() => { document.documentElement.toggleAttribute('data-nacht', nacht); document.querySelector('meta[name=theme-color]').content = nacht ? '#0A121D' : '#A3C0D4'; }, [nacht]);
-  if (panne) return html`<div class="app"><div class="anmelden"><h2>Da ist etwas schiefgegangen.</h2><button class="knopf" style="margin-top:14px" onClick=${() => location.reload()}>Neu laden</button></div></div>`;
+  if (panne) return html`<div class="app"><div class="anmelden"><h2>Da ist etwas schiefgegangen.</h2><p class="still" style="margin-top:8px;font-size:14px;overflow-wrap:anywhere">${String(panne?.message || panne).slice(0, 200)} (Version ${s.version})</p><button class="knopf" style="margin-top:14px" onClick=${() => location.reload()}>Neu laden</button></div></div>`;
   if (s.gesperrt) return html`<div class="app"><${Anmelden} /></div>`;
   if (!s.geladen) return html`<div class="app"><div class="anmelden still">Dashinger wird geladen …</div></div>`;
   const [roh, ziel, modus] = weg.split('/'), gesucht = roh === 'mehr' ? 'einstellungen' : Object.hasOwn(SYMBOLE, roh) ? roh : 'start', seite = modul(gesucht) ? gesucht : 'start', bau = modus === 'bearbeiten', v = s.verbindung;

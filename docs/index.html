@@ -72,11 +72,11 @@ header nav { display: flex; gap: 28px; }
     <p class="unter">Kein Home Assistant OS? <a href="https://github.com/Codegulasch/Dashinger#installation-mit-docker">So läuft Dashinger mit Docker.</a></p></section>
   <section class="teil"><div class="einleitung"><h2>Fragen</h2></div><div class="fragen">
     <details><summary>Wohin gehen meine Daten?</summary><p>Nirgendwohin. Dashinger läuft bei dir und spricht nur mit deinem Home Assistant und, wenn du sie einrichtest, mit deiner FRITZ!Box. Cover holt es dort ab, wo Home Assistant sie findet. Mit Docker fragt es zusätzlich GitHub nach Updates.</p></details>
-    <details><summary>Ist es schon fertig?</summary><p>Nein, Dashinger ist in der öffentlichen Testphase (Version 0.4.0). Lade dir ab und zu unter „Einstellungen > Sicherung“ deinen Aufbau herunter.</p></details>
+    <details><summary>Ist es schon fertig?</summary><p>Nein, Dashinger ist in der öffentlichen Testphase (Version 0.4.1). Lade dir ab und zu unter „Einstellungen > Sicherung“ deinen Aufbau herunter.</p></details>
     <details><summary>Was brauche ich für Spotify und Alexa?</summary><p>Beide richtest du einmal in Home Assistant ein. Spotify verlangt Premium und eine eigene, kostenlose Entwickler-App. Für Alexa genügt die Integration „Alexa Devices“. In Dashinger steht unter „Einstellungen > Musik und Medien“, wie es geht.</p></details>
     <details><summary>Etwas klappt nicht. Wohin damit?</summary><p><a href="https://github.com/Codegulasch/Dashinger/issues/new/choose">Auf GitHub melden</a>. Dort gibt es ein kurzes Formular für Fehler und eins für Wünsche.</p></details></div></section>
 </main>
-<footer><div class="breite"><span>Dashinger 0.4.0. Ein Codegulasch Projekt.</span><a href="https://github.com/Codegulasch/Dashinger">Quelltext</a><a href="https://github.com/Codegulasch/Dashinger/blob/main/LICENSE">AGPL 3.0</a></div></footer>
+<footer><div class="breite"><span>Dashinger 0.4.1. Ein Codegulasch Projekt.</span><a href="https://github.com/Codegulasch/Dashinger">Quelltext</a><a href="https://github.com/Codegulasch/Dashinger/blob/main/LICENSE">AGPL 3.0</a></div></footer>
 <script>
 const passen = () => { for (const g of document.querySelectorAll('[data-geraet]')) { const f = g.querySelector('iframe'); const k = g.clientWidth / f.offsetWidth; f.style.height = Math.ceil(g.clientHeight / k) + 'px'; f.style.transform = `scale(${k})`; } };
 new ResizeObserver(passen).observe(document.body); passen();

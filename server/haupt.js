@@ -407,7 +407,12 @@ const roh = (anfrage, max) => new Promise((ja, nein) => {
 const json = (antwort, code, daten) => { antwort.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); antwort.end(JSON.stringify(daten)); };
 
 const TYPEN = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8' };
+// Die Startseite nennt ihre Dateien mit der Version im Pfad. So kann nach einem Update kein Zwischenspeicher alte und neue mischen.
+const STARTSEITE = Buffer.from(fs.readFileSync(path.join(WEB, 'index.html'), 'utf8').replace(/(src|href)="(js|schrift|stil\.css)/g, `$1="v/${VERSION}/$2`));
 function datei(anfrage, antwort, pfad) {
+  if (pfad === '/' || pfad === '/index.html') { antwort.writeHead(200, { 'Content-Type': TYPEN['.html'], 'Content-Length': STARTSEITE.length, 'Cache-Control': 'no-store' }); return antwort.end(anfrage.method === 'HEAD' ? undefined : STARTSEITE); }
+  const v = /^\/v\/([^/]+)(\/.+)$/.exec(pfad);
+  if (v) { if (v[1] !== VERSION) return json(antwort, 404, { fehler: 'Diese Version läuft nicht mehr.' }); pfad = v[2]; }
   let voll; try { voll = path.join(WEB, path.normalize('/' + decodeURIComponent(pfad === '/' ? 'index.html' : pfad))); } catch { return json(antwort, 400, { fehler: 'Ungültiger Pfad.' }); }
   const typ = TYPEN[path.extname(voll)];
   if (!voll.startsWith(WEB + path.sep) || !typ || !fs.existsSync(voll)) return json(antwort, 404, { fehler: 'Nicht gefunden.' });
