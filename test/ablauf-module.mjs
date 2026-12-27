@@ -3,7 +3,7 @@ import http from 'node:http';
 export default async function ({ ruf, cdp, js, groesse, zu, bild, warte, fehler }) {
   const pr = (n, ok) => console.log(ok ? 'ok  ' : 'FEHL', n), menue = () => js("[...document.querySelectorAll('.nav a')].map(a=>a.dataset.k).join()");
   await groesse('handy'); await zu('#einstellungen'); await bild('m1-einstellungen', true);
-  await zu('#einstellungen/ueber'); await bild('m2-ueber'); pr('Über zeigt Link, Projekt, Version', await js("document.body.innerText.includes('Ein Codegulasch Projekt') && document.body.innerText.includes('0.1.0') && !!document.querySelector('a[href=\"https://github.com/Codegulasch/Dashinger\"]')"));
+  await zu('#einstellungen/ueber'); await bild('m2-ueber'); pr('Über zeigt Link, Projekt, Version', (await js('document.body.innerText')).includes((await ruf('alles')).version) && await js("document.body.innerText.includes('Ein Codegulasch Projekt') && !!document.querySelector('a[href=\"https://github.com/Codegulasch/Dashinger\"]')"));
   await zu('#einstellungen/module'); await bild('m3-module', true); const vorher = await menue();
   await js("document.querySelector('[aria-label=\"Modul Energie\"]').click()"); await warte(700);
   await js("document.querySelector('[aria-label=\"Modul 3D-Druck\"]').click()"); await warte(700); await bild('m4-aus', true);

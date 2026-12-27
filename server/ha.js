@@ -5,7 +5,8 @@ export function wsAdresse(url) {
   const u = new URL(url);
   if (!['http:', 'https:'].includes(u.protocol)) throw new Error('Die Adresse muss mit http:// oder https:// beginnen.');
   u.protocol = u.protocol === 'https:' ? 'wss:' : 'ws:';
-  u.pathname = u.pathname.replace(/\/+$/, '') + '/api/websocket';
+  // Innerhalb von Home Assistant reicht der Supervisor die Verbindung unter /core/websocket durch.
+  u.pathname = u.pathname.replace(/\/+$/, '') + (u.hostname === 'supervisor' ? '/websocket' : '/api/websocket');
   u.search = ''; u.hash = '';
   return u.href;
 }

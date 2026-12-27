@@ -9,7 +9,7 @@ const ruf=async(w,m='GET',d)=>(await fetch(B+'/api/'+w,{method:m,headers:{'X-Das
 await ruf('verbinden','POST',{url:ha.url,token:TOKEN}); await warte(500);
 let c=(await ruf('alles')).config; const g=(id,o)=>Object.assign(c.haus.flatMap(x=>x.raeume).find(r=>r.id===id),o);
 g('wohnzimmer',{licht:['light.wohnzimmer','light.stehlampe'],heizung:['climate.wohnzimmer'],fenster:['binary_sensor.fenster_wohnzimmer'],feuchte:['sensor.wohnzimmer_feuchte'],schalter:['switch.fernseher']}); g('kueche',{licht:['light.kueche'],heizung:['climate.kueche']}); g('buero',{licht:['switch.shelly_buero'],heizung:['climate.buero'],fenster:['binary_sensor.fenster_buero']}); g('schlafzimmer',{heizung:['climate.schlafzimmer']}); g('kinderzimmer',{licht:['light.kind'],heizung:['climate.kind']});
-await ruf('config','PUT',{stand:c.stand,haus:c.haus,start:{...c.start,werte:[{id:'sensor.muell',name:'Müll'}]}});
+await ruf('config','PUT',{stand:c.stand,eingerichtet:true,haus:c.haus,start:{...c.start,werte:[{id:'sensor.muell',name:'Müll'}]}});
 const prof=fs.mkdtempSync(path.join(os.tmpdir(),'hlc-')); const ch=spawn(process.env.CHROME||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',['--headless=new',...(process.getuid?.()===0?['--no-sandbox']:[]),'--remote-debugging-port=9377','--user-data-dir='+prof,'--no-first-run','--hide-scrollbars','about:blank'],{stdio:'ignore'});
 let t; for(let i=0;i<60;i++){try{t=(await(await fetch('http://127.0.0.1:9377/json')).json()).find(x=>x.type==='page');if(t)break}catch{}await warte(200)}
 const ws=new WS(t.webSocketDebuggerUrl); await new Promise(r=>ws.on('open',r)); let n=0; const off=new Map(), fehler=[]; let dialog=false;

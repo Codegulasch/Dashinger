@@ -19,6 +19,7 @@ const SEITE = ['heute', 'wasser', 'speicher', 'phasen', 'verlauf', 'steuerung'];
 const SEITE_ALT = 'verlauf,speicher,heute,phasen,steuerung';
 export const vorlage = () => ({
   stand: 1,
+  eingerichtet: false,
   ha: { url: '', token: '' },
   passwort: '', geheimnis: crypto.randomBytes(32).toString('hex'),
   haus: umrechnen([
@@ -135,6 +136,7 @@ export const pruefen = {
     if (namen.length > 20 || namen.some(([k]) => !k || k.length > 40)) falsch('Ungültige Speichernamen.');
     return Object.fromEntries(namen.filter(([, n]) => typeof n !== 'string' || n.trim()).map(([k, n]) => [k, text(n, 24, 'Der Name des Speichers')]));
   },
+  eingerichtet: (w) => w === true,
   module: (w) => (w && typeof w === 'object' && !Array.isArray(w) ? Object.fromEntries(MODUL_IDS.map((id) => [id, w[id] !== false])) : falsch('Module fehlen.')),
   darstellung: (w) => (['sonne', 'hell', 'dunkel'].includes(w) ? w : falsch('Unbekannte Darstellung.'))
 };
@@ -151,7 +153,7 @@ export class Speicher {
   #laden() {
     const da = [this.datei, this.datei + '.bak'].filter((d) => fs.existsSync(d));
     if (!da.length) { const neu = vorlage(); this.daten = neu; this.sichern(neu); return neu; }
-    for (const d of da) { try { const x = { ...vorlage(), ...JSON.parse(fs.readFileSync(d, 'utf8')) }; x.haus = umrechnen(x.haus); x.start = pruefen.start(x.start); x.energieseite = { bausteine: seite(x.energieseite.bausteine) }; x.verbrauch = { ...vorlage().verbrauch, ...x.verbrauch }; x.telefon = { ...vorlage().telefon, ...x.telefon }; x.module = { ...vorlage().module, ...x.module }; if (x.update?.repo === 'Codegulasch/HomeScreen') x.update = vorlage().update; return x; } catch (e) { console.error(`${d} ist nicht lesbar: ${e.message}`); } }
+    for (const d of da) { try { const roh = JSON.parse(fs.readFileSync(d, 'utf8')), x = { ...vorlage(), ...roh }; if (!('eingerichtet' in roh)) x.eingerichtet = Boolean(roh.ha?.token || roh.stand > 1); x.haus = umrechnen(x.haus); x.start = pruefen.start(x.start); x.energieseite = { bausteine: seite(x.energieseite.bausteine) }; x.verbrauch = { ...vorlage().verbrauch, ...x.verbrauch }; x.telefon = { ...vorlage().telefon, ...x.telefon }; x.module = { ...vorlage().module, ...x.module }; if (x.update?.repo === 'Codegulasch/HomeScreen') x.update = vorlage().update; return x; } catch (e) { console.error(`${d} ist nicht lesbar: ${e.message}`); } }
     // Nie still mit leeren Einstellungen überschreiben.
     throw new Error('Die Einstellungen sind beschädigt. Bitte dashinger.json im Datenordner prüfen oder umbenennen.');
   }

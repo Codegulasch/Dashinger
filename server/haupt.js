@@ -18,6 +18,8 @@ import { FritzFehler, adresseVon } from './fritz.js';
 
 import { aktiv as modulAktiv } from '../web/js/module.js';
 
+import { vorschlag } from './einrichten.js';
+
 const HIER = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(HIER, '..', 'web');
 const VERSION = JSON.parse(fs.readFileSync(path.join(HIER, '..', 'package.json'), 'utf8')).version;
@@ -28,6 +30,11 @@ try { speicher = new Speicher(DATEN); } catch (e) {
   console.error(['EACCES', 'EPERM', 'EROFS'].includes(e.code) ? `Dashinger darf im Ordner ${DATEN} nicht schreiben. Auf TrueNAS braucht der Benutzer „apps“ (568) dort Schreibrechte.` : e.message);
   process.exit(1);
 }
+// Als Home-Assistant-App: Zugang und Anmeldung kommen vom Supervisor, nichts davon wird gespeichert.
+const APP = Boolean(process.env.SUPERVISOR_TOKEN);
+const INGRESS = process.env.DASHINGER_INGRESS_IP || '172.30.32.2';
+const heim = () => (APP ? { url: process.env.DASHINGER_HA || 'http://supervisor/core', token: process.env.SUPERVISOR_TOKEN } : speicher.daten.ha);
+const vonHomeAssistant = (anfrage) => APP && anfrage.socket.remoteAddress?.replace(/^::ffff:/, '') === INGRESS;
 const ha = new HomeAssistant();
 const zuhoerer = new Set();
 
@@ -49,9 +56,9 @@ const knapp = (id) => {
 };
 let gebraucht = speicher.gebraucht();
 const alleZustaende = () => Object.fromEntries([...gebraucht].map((id) => [id, knapp(id)]));
-const verbindung = () => ({ eingerichtet: Boolean(speicher.daten.ha.token), verbunden: ha.verbunden, fehler: ha.fehler, ort: ha.ort });
+const verbindung = () => ({ eingerichtet: Boolean(heim().token), verbunden: ha.verbunden, fehler: ha.fehler, ort: ha.ort });
 const solasiTeil = () => ({ solasi: solasi.lesen(ha.zustaende), solasiVerlauf: solasi.verlauf(ha.zustaende) });
-const gesamt = () => ({ version: VERSION, config: speicher.oeffentlich(), verbindung: verbindung(), zustaende: alleZustaende(), update: update.kurz(), druck: druckTeil(), terrarium: terrariumTeil(), wetter: wetterTeil(), telefon: an('telefon') ? telefon.lesen() : null, ...solasiTeil() });
+const gesamt = () => ({ app: APP, version: VERSION, config: speicher.oeffentlich(), verbindung: verbindung(), zustaende: alleZustaende(), update: update.kurz(), druck: druckTeil(), terrarium: terrariumTeil(), wetter: wetterTeil(), telefon: an('telefon') ? telefon.lesen() : null, ...solasiTeil() });
 
 const melden = (daten) => { const s = `data: ${JSON.stringify(daten)}\n\n`; for (const r of zuhoerer) if (!r.writableEnded) r.write(s); };
 let geaendert = new Set(), sammeln = null;
@@ -212,7 +219,7 @@ const speicherSichtbar = (id) => !speicher.daten.druck.aus.includes(id);
 async function kamera(id, antwort) {
   const bild = kameras.get(id);
   if (!bild || !speicherSichtbar(id)) throw new Fehler(404, 'Keine Kamera.');
-  let r; try { r = await fetch(`${speicher.daten.ha.url}/api/image_proxy/${bild}`, { headers: { Authorization: `Bearer ${speicher.daten.ha.token}` }, redirect: 'error', signal: AbortSignal.timeout(10000) }); } catch { throw new Fehler(502, 'Home Assistant liefert kein Bild.'); }
+  let r; try { r = await fetch(`${heim().url}/api/image_proxy/${bild}`, { headers: { Authorization: `Bearer ${heim().token}` }, redirect: 'error', signal: AbortSignal.timeout(10000) }); } catch { throw new Fehler(502, 'Home Assistant liefert kein Bild.'); }
   const typ = r.headers.get('content-type') || '';
   if (!r.ok || !/^image\/(jpeg|png|webp)/.test(typ) || Number(r.headers.get('content-length')) > 8e6) throw new Fehler(502, 'Home Assistant liefert kein Bild.');
   const daten = Buffer.from(await r.arrayBuffer());
@@ -225,7 +232,7 @@ async function modell(id, marke) {
   const bild = modelle.get(id);
   if (!bild || !speicherSichtbar(id) || !/^[a-z0-9]{6,40}$/.test(marke || '')) throw new Fehler(404, 'Kein Modell.');
   const da = modellAblage.get(id); if (da?.marke === marke) return da;
-  let r, svg; try { r = await fetch(`${speicher.daten.ha.url}/api/image_proxy/${bild}`, { headers: { Authorization: `Bearer ${speicher.daten.ha.token}` }, redirect: 'error', signal: AbortSignal.timeout(10000) }); svg = r.ok && Number(r.headers.get('content-length') || 0) < 2e6 ? await r.text() : ''; } catch { throw new Fehler(502, 'Home Assistant liefert kein Modell.'); }
+  let r, svg; try { r = await fetch(`${heim().url}/api/image_proxy/${bild}`, { headers: { Authorization: `Bearer ${heim().token}` }, redirect: 'error', signal: AbortSignal.timeout(10000) }); svg = r.ok && Number(r.headers.get('content-length') || 0) < 2e6 ? await r.text() : ''; } catch { throw new Fehler(502, 'Home Assistant liefert kein Modell.'); }
   let m; try { m = druck.modellAus(svg); } catch { throw new Fehler(502, 'Das Modell ist nicht lesbar.'); }
   // Der Zustand kann kurz vor dem Bild ankommen, dann fragt der Browser noch einmal.
   if (m.marke !== marke) throw new Fehler(409, 'Das Modell ist noch unterwegs.');
@@ -284,13 +291,14 @@ async function muell() {
 // ---------- Schnittstelle ----------
 const adresse = (url) => { try { wsAdresse(url); return new URL(url).href.replace(/\/+$/, ''); } catch (e) { throw new Fehler(400, e.code === 'ERR_INVALID_URL' ? 'Das ist keine gültige Adresse.' : e.message); } };
 let fehlversuche = [];
-const TEILE = { module: pruefen.module, haus: pruefen.haus, namen: pruefen.namen, symbole: pruefen.symbole, muell: pruefen.muell, druck: pruefen.druck, terrarium: pruefen.terrarium, verbrauch: pruefen.verbrauch, telefon: pruefen.telefon, speichernamen: pruefen.speichernamen, energie: pruefen.energie, start: pruefen.start, energieseite: pruefen.energieseite, darstellung: pruefen.darstellung, wetter: pruefen.wetter };
+const TEILE = { eingerichtet: pruefen.eingerichtet, module: pruefen.module, haus: pruefen.haus, namen: pruefen.namen, symbole: pruefen.symbole, muell: pruefen.muell, druck: pruefen.druck, terrarium: pruefen.terrarium, verbrauch: pruefen.verbrauch, telefon: pruefen.telefon, speichernamen: pruefen.speichernamen, energie: pruefen.energie, start: pruefen.start, energieseite: pruefen.energieseite, darstellung: pruefen.darstellung, wetter: pruefen.wetter };
 
 const wege = {
   'GET /api/alles': () => gesamt(),
   'GET /api/entitaeten': () => [...ha.zustaende.values()].map((z) => ({ id: z.entity_id, name: z.attributes?.friendly_name || z.entity_id, klasse: z.attributes?.device_class || '', einheit: z.attributes?.unit_of_measurement || '', z: z.state })).sort((a, b) => a.name.localeCompare(b.name, 'de')),
   'GET /api/verlauf': (_, url) => verlauf(Number(url.searchParams.get('von'))),
   'GET /api/muell': () => muell(),
+  'GET /api/bereiche': async () => { try { return await vorschlag(ha); } catch (e) { throw new Fehler(502, e.message); } },
   'GET /api/statistik': statistikLesen,
   'POST /api/telefon/verbinden': telefonVerbinden,
   'POST /api/telefon/trennen': telefonTrennen,
@@ -317,6 +325,7 @@ const wege = {
     return r;
   },
   'POST /api/verbinden': async ({ url, token }) => {
+    if (APP) throw new Fehler(409, 'Als App ist Dashinger schon mit Home Assistant verbunden.');
     const neu = adresse(String(url || '')), alt = speicher.daten.ha;
     const t = String(token || '').trim();
     // Der gespeicherte Token geht nie an eine andere Adresse.
@@ -379,7 +388,10 @@ const server = http.createServer(async (anfrage, antwort) => {
     if (url.pathname === '/api/gesund') return json(antwort, 200, { ok: true });
     // Eigener Kopf: fremde Webseiten können ihn nicht mitschicken und damit nichts schalten.
     if (anfrage.method !== 'GET' && anfrage.headers['x-dashinger'] !== '1') throw new Fehler(403, 'Anfrage abgelehnt.');
-    const d = speicher.daten;
+    const d = speicher.daten, drinnen = vonHomeAssistant(anfrage);
+    if (APP && url.pathname.startsWith('/api/update')) throw new Fehler(409, 'Updates kommen hier über Home Assistant.');
+    // Der direkte Port der App ist nur mit Passwort offen, über Home Assistant ist man schon angemeldet.
+    if (APP && !drinnen && !d.passwort) throw new Fehler(403, 'Für den direkten Zugriff zuerst in Dashinger (über Home Assistant) ein Passwort setzen.');
     if (url.pathname === '/api/anmelden' && anfrage.method === 'POST') {
       fehlversuche = fehlversuche.filter((t) => t > Date.now() - 3e5);
       if (fehlversuche.length >= 8) throw new Fehler(429, 'Zu viele Versuche. Bitte in fünf Minuten noch einmal.');
@@ -388,7 +400,7 @@ const server = http.createServer(async (anfrage, antwort) => {
       antwort.setHeader('Set-Cookie', keks(ausweis(d.geheimnis), sicher));
       return json(antwort, 200, { ok: true });
     }
-    if (d.passwort && !gueltig(anfrage.headers.cookie, d.geheimnis)) throw new Fehler(401, 'Bitte anmelden.');
+    if (d.passwort && !drinnen && !gueltig(anfrage.headers.cookie, d.geheimnis)) throw new Fehler(401, 'Bitte anmelden.');
     const modul = /^\/api\/(telefon|druck|terrarium|muell|modell|kamera)(\/|$)/.exec(url.pathname)?.[1];
     if (modul) brauche({ modell: 'druck', kamera: 'druck' }[modul] || modul);
     if (url.pathname === '/api/strom' && anfrage.method === 'GET') {
@@ -413,7 +425,7 @@ const server = http.createServer(async (anfrage, antwort) => {
 });
 
 server.listen(PORT, () => console.log(`Dashinger ${VERSION} läuft auf Port ${PORT}.`));
-update.taeglich();
+if (!APP) update.taeglich();
 telefon.starten();
-if (speicher.daten.ha.token) ha.starten(speicher.daten.ha.url, speicher.daten.ha.token);
+if (heim().token) ha.starten(heim().url, heim().token);
 for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { ha.stoppen(); telefon.stoppen(); for (const r of zuhoerer) r.end(); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 2000).unref(); });

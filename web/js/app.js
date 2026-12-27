@@ -9,6 +9,7 @@ import { Druck, sichtbareDrucker } from './druck.js';
 import { Terrarium, mitTerrarium } from './terrarium.js';
 import { Telefon, Klingelt } from './telefon.js';
 import { Einstellungen, Verbinden } from './einstellungen.js';
+import { Assistent } from './assistent.js';
 
 // Gezeichnet wie kleine Ansichten vom Haus. Auf der offenen Seite brennt Licht: die Flächen mit „l“ werden warm.
 const SYMBOLE = {
@@ -39,6 +40,7 @@ function App() {
   if (!s.geladen) return html`<div class="app"><div class="anmelden still">Dashinger wird geladen …</div></div>`;
   const [roh, ziel, modus] = weg.split('/'), gesucht = roh === 'mehr' ? 'einstellungen' : Object.hasOwn(SYMBOLE, roh) ? roh : 'start', seite = modul(gesucht) ? gesucht : 'start', bau = modus === 'bearbeiten', v = s.verbindung;
   if (!v.eingerichtet) return html`<div class="app"><main class="seite himmel schmal"><div class="kopf"></div><h1 class="titel">Willkommen bei Dashinger.<br />Wo läuft Home Assistant?</h1><div class="innen" style="margin-top:20px"><${Verbinden} erst /></div></main></div>`;
+  if (!s.config.eingerichtet) return html`<div class="app"><${Assistent} />${s.meldung && html`<div class="meldung" role="status">${s.meldung}</div>`}</div>`;
   const band = !s.strom ? 'Verbindung wird wieder aufgebaut …' : !v.verbunden ? (v.fehler || 'Home Assistant wird verbunden …') : '';
   const drucker = modul('druck') && sichtbareDrucker(s).length > 0, terra = modul('terrarium') && mitTerrarium(s), tel = modul('telefon') && Boolean(s.telefon), ene = modul('energie');
   const link = (k, t) => html`<a href=${'#' + k} data-k=${k} aria-current=${seite === k ? 'page' : null}><span class="symbol"><${Symbol} name=${k} /></span><span>${t}</span></a>`;

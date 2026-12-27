@@ -1,0 +1,20 @@
+name: Dashinger
+version: "0.2.0"
+slug: dashinger
+description: Ein Dashboard, das dein Haus zeigt. Ein Codegulasch Projekt.
+url: https://github.com/Codegulasch/Dashinger
+arch:
+  - aarch64
+  - amd64
+startup: application
+boot: auto
+homeassistant_api: true
+ingress: true
+ingress_port: 8190
+panel_title: Dashinger
+panel_icon: mdi:home-lightning-bolt
+panel_admin: false
+ports:
+  8190/tcp: null
+ports_description:
+  8190/tcp: Direkter Zugriff, zum Beispiel für ein Wandtablet (nur mit Passwort)

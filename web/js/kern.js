@@ -1,7 +1,7 @@
 import { useState, useEffect } from '../lib/preact-htm.js';
 import { aktiv } from './module.js';
 // ---------- gemeinsamer Zustand ----------
-export const s = { geladen: false, gesperrt: false, strom: false, config: null, verbindung: null, zustaende: {}, vorgriff: {}, meldung: '', version: '', namen: {}, vorschau: null, solasi: null, solasiVerlauf: null, ungesichert: false, update: null, neuLaden: false, druck: null, terrarium: null, wetter: null, telefon: null };
+export const s = { geladen: false, gesperrt: false, strom: false, config: null, verbindung: null, zustaende: {}, vorgriff: {}, meldung: '', version: '', app: false, namen: {}, vorschau: null, solasi: null, solasiVerlauf: null, ungesichert: false, update: null, neuLaden: false, druck: null, terrarium: null, wetter: null, telefon: null };
 const leser = new Set();
 let fassung = 0;
 export const neu = () => { fassung++; leser.forEach((f) => f()); };
@@ -23,7 +23,7 @@ export function nachladen() { if (s.neuLaden && !s.ungesichert) location.reload(
 function uebernehmen(d) {
   if (d.config) {
     if (s.version && d.version && d.version !== s.version) { s.neuLaden = true; if (s.ungesichert) setTimeout(() => melden('Dashinger wurde aktualisiert. Nach dem Speichern lädt die Seite neu.'), 0); else setTimeout(nachladen, 0); }
-    s.config = d.config; s.version = d.version; s.geladen = true;
+    s.config = d.config; s.version = d.version; s.app = d.app === true; s.geladen = true;
   }
   if (d.update) s.update = d.update;
   if (d.druck) s.druck = d.druck;

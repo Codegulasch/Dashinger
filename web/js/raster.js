@@ -34,6 +34,8 @@ export function geaendert(raum, i, ziel) {
 }
 export const versuchen = (raeume, raum, i, ziel) => { const neu = geaendert(raum, i, ziel); return mangel(raeume, neu) ? null : neu; };
 
+// Räume in Dreierreihen, für den Vorschlag aus Home Assistant
+export const lage = (i) => ({ x: (i % 3) * 8, y: Math.floor(i / 3) * 8, b: 8, h: 8 });
 // Erster freier Platz von oben links.
 export function freierPlatz(raeume, b = 8, h = 8) {
   for (let y = 0; y + h <= MAX_ZEILEN; y++) for (let x = 0; x + b <= SPALTEN; x++) if (!mangel(raeume, { id: '', x, y, b, h })) return { x, y, b, h };

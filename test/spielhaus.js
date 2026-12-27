@@ -99,7 +99,10 @@ export function spielhaus(port = 0) {
           setz('sensor.terrarion_status', 'ok', terra);
         }, 60); return undefined;
       }
-      if (n.type === 'config/entity_registry/list') return gut([{ entity_id: 'sensor.u1_status', device_id: 'g1' }, { entity_id: 'image.u1_modell', device_id: 'g1', unique_id: 'printdock_u1_model_view' }, { entity_id: 'image.u1_kamera', device_id: 'g1', unique_id: 'printdock_u1_camera' }, { entity_id: 'sensor.x2d_status', device_id: 'g2' }]);
+      if (n.type === 'config/entity_registry/list') return gut([{ entity_id: 'sensor.u1_status', device_id: 'g1' }, { entity_id: 'image.u1_modell', device_id: 'g1', unique_id: 'printdock_u1_model_view' }, { entity_id: 'image.u1_kamera', device_id: 'g1', unique_id: 'printdock_u1_camera' }, { entity_id: 'sensor.x2d_status', device_id: 'g2' }, ...[['wohnzimmer', ['light.wohnzimmer', 'light.stehlampe', 'climate.wohnzimmer', 'sensor.wohnzimmer_feuchte', 'binary_sensor.fenster_wohnzimmer', 'switch.fernseher']], ['kueche', ['light.kueche', 'climate.kueche']], ['buero', ['switch.shelly_buero', 'climate.buero', 'binary_sensor.fenster_buero']], ['schlafzimmer', ['climate.schlafzimmer']], ['kinderzimmer', ['light.kind', 'climate.kind']]].flatMap(([area_id, ids]) => ids.map((entity_id) => ({ entity_id, area_id })))]);
+      if (n.type === 'config/area_registry/list') return gut([['wohnzimmer', 'Wohnzimmer', 'eg'], ['kueche', 'Küche', 'eg'], ['buero', 'Büro', 'eg'], ['schlafzimmer', 'Schlafzimmer', 'og'], ['kinderzimmer', 'Kinderzimmer', 'og'], ['keller', 'Keller', null]].map(([area_id, name, floor_id]) => ({ area_id, name, floor_id })));
+      if (n.type === 'config/device_registry/list') return gut([]);
+      if (n.type === 'config/floor_registry/list') return gut([{ floor_id: 'eg', name: 'Erdgeschoss', level: 0 }, { floor_id: 'og', name: 'Obergeschoss', level: 1 }]);
       if (n.type === 'call_service' && n.domain === 'mqtt') {
         rufe.push(n); gut({});
         const { topic, payload } = n.service_data, id = topic.split('/')[2], sensor = `sensor.${id}_status`;

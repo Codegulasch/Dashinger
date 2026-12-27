@@ -2,13 +2,23 @@
 
 Ein Dashboard für Home Assistant, das neben Home Assistant läuft: ein Haus, das zeigt, was gerade los ist. Ein Codegulasch Projekt.
 
-> Stand 0.1.0: Dashinger entsteht gerade. Noch geplant sind die Installation als Home-Assistant-App, eine Multimedia-Zentrale und eigene Kacheln.
+> Dashinger entsteht gerade. Noch geplant sind eine Multimedia-Zentrale und eigene Kacheln.
 
 ## Was es kann
 
 - Räume als Grundriss mit Licht, Schaltern, Heizung und Fenstern
 - Module, die sich einzeln abschalten lassen: Energie, Wasser, Wetter, Müll, Telefon (FRITZ!Box), 3D-Druck (PrintDock), Terrarium (Terrarion)
 - Eine einzige Verbindung zu Home Assistant, der Token bleibt auf dem Server
+
+## Installation in Home Assistant
+
+Für Home Assistant OS. Kein Token, kein Abtippen.
+
+1. **Einstellungen > Apps > App-Store**, oben rechts die drei Punkte > **Repositories**.
+2. `https://github.com/Codegulasch/Dashinger` eintragen.
+3. **Dashinger** installieren, starten und „In der Seitenleiste anzeigen“ einschalten.
+
+Dashinger ist dann überall erreichbar, wo dein Home Assistant erreichbar ist, mit dessen Anmeldung. Alle Benutzer von Home Assistant sehen den Eintrag.
 
 ## Installation mit Docker
 
@@ -30,7 +40,7 @@ Gebraucht wird Docker oder etwas, das Docker-Compose-Dateien annimmt (zum Beispi
 
 ## Aktualisieren
 
-In der App unter **Einstellungen > Update**. Dafür muss ein Passwort gesetzt sein, denn wer Code einspielt, kommt an den Token.
+Als Home-Assistant-App kommen Updates über Home Assistant. Mit Docker in Dashinger unter **Einstellungen > Update**. Dafür muss ein Passwort gesetzt sein, denn wer Code einspielt, kommt an den Token.
 
 ## Umstieg vom Vorgänger „Hauslicht“
 

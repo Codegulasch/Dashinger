@@ -1,0 +1,31 @@
+// Erste Einrichtung: Räume aus Home Assistant übernehmen, Module wählen, fertig.
+import { html, useState, useEffect } from '../lib/preact-htm.js';
+import { useStand, anfrage, speichern, melden } from './kern.js';
+import { Module, Sicherung } from './einstellungen.js';
+import { Schalter } from './teile.js';
+import { lage } from './raster.js';
+
+const anzahl = (r) => ['licht', 'schalter', 'heizung', 'fenster', 'temperatur', 'feuchte'].reduce((n, k) => n + r[k].length, 0);
+
+export function Assistent() {
+  const s = useStand(), [schritt, setSchritt] = useState(1), [haus, setHaus] = useState(null), [aus, setAus] = useState([]), [fehler, setFehler] = useState(''), [laeuft, setLaeuft] = useState(false);
+  const laden = () => { setFehler(''); anfrage('bereiche').then((r) => { setHaus(r.haus); setAus(r.haus.flatMap((g) => g.raeume).filter((x) => !anzahl(x)).map((x) => x.id)); }, (e) => setFehler(e.message)); };
+  useEffect(() => { if (s.verbindung.verbunden) laden(); }, [s.verbindung.verbunden]);
+  const gewaehlt = (haus || []).map((g) => ({ ...g, raeume: g.raeume.filter((r) => !aus.includes(r.id)).map((r, i) => ({ ...r, ...lage(i) })) })).filter((g) => g.raeume.length);
+  const speichere = async (teile, weiter) => { setLaeuft(true); try { await speichern(teile); weiter(); } catch (e) { melden(e.message); } setLaeuft(false); };
+  const uebernehmen = () => speichere({ haus: gewaehlt, start: { ...s.config.start, raeume: gewaehlt.flatMap((g) => g.raeume).slice(0, 4).map((r) => r.id) } }, () => setSchritt(2));
+  const fertig = () => speichere({ eingerichtet: true }, () => { location.hash = '#start'; });
+
+  const titel = schritt === 1 ? html`Willkommen bei Dashinger.<br />Deine Räume.` : html`Fast fertig.<br />Was brauchst du?`;
+  return html`<main class="seite himmel schmal assistent"><div class="kopf"><span class="still">Schritt ${schritt} von 2</span></div><h1 class="titel">${titel}</h1><div class="innen" style="margin-top:16px">
+    ${schritt === 2 ? html`<${Module} /><button class="knopf voll" disabled=${laeuft} onClick=${fertig}>Los geht’s</button>` : html`
+      ${!s.verbindung.verbunden && html`<p class="still">${s.verbindung.fehler || 'Home Assistant wird verbunden …'}</p>`}
+      ${fehler && html`<p role="alert" style="color:var(--rot)">${fehler}</p><button class="knopf leer voll" onClick=${laden}>Noch einmal</button>`}
+      ${haus && !haus.length && html`<p class="still">In Home Assistant sind noch keine Bereiche angelegt. Du kannst die Räume später selbst anlegen.</p>`}
+      ${haus?.length > 0 && html`<p class="still">Aus den Bereichen in Home Assistant. Anordnen kannst du sie später unter Räume.</p>`}
+      ${(haus || []).map((g) => html`<h2 class="klein" style="margin-top:18px" key=${g.id}>${g.name}</h2><div class="liste-zeilen">${g.raeume.map((r) => { const an = !aus.includes(r.id), n = anzahl(r); return html`<div class="zeile" key=${r.id}><span class="name">${r.name}<span class="neben unter">${n === 1 ? '1 Gerät' : `${n} Geräte`}</span></span><${Schalter} an=${an} name=${r.name + ' übernehmen'} onClick=${() => setAus(an ? [...aus, r.id] : aus.filter((x) => x !== r.id))} /></div>`; })}</div>`)}
+      ${gewaehlt.length > 0 && html`<button class="knopf voll" disabled=${laeuft} onClick=${uebernehmen}>Räume übernehmen</button>`}
+      <button class="knopf leer voll" onClick=${() => setSchritt(2)}>Ohne Übernahme weiter</button>
+      <h2 class="klein" style="margin-top:28px">Umzug von einer anderen Installation</h2><${Sicherung} nurEinspielen danach=${() => { location.hash = '#start'; }} />`}
+  </div></main>`;
+}

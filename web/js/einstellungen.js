@@ -10,7 +10,7 @@ import { Uhr, Schalter, Zugeordnet, Pfeile, Rueckfrage } from './teile.js';
 export function Verbinden({ erst }) {
   const s = useStand(), [url, setUrl] = useState(s.config.ha.url), [token, setToken] = useState(''), [laeuft, setLaeuft] = useState(false), [fehler, setFehler] = useState('');
   useUngesichert(!erst && (url !== s.config.ha.url || Boolean(token)));
-  const los = async (e) => { e.preventDefault(); setLaeuft(true); setFehler(''); try { const r = await anfrage('verbinden', 'POST', { url, token }); setToken(''); melden('Verbunden mit Home Assistant ' + r.version + '.'); if (erst) location.hash = '#raeume//bearbeiten'; } catch (x) { setFehler(x.message); } setLaeuft(false); };
+  const los = async (e) => { e.preventDefault(); setLaeuft(true); setFehler(''); try { const r = await anfrage('verbinden', 'POST', { url, token }); setToken(''); melden('Verbunden mit Home Assistant ' + r.version + '.'); } catch (x) { setFehler(x.message); } setLaeuft(false); };
   return html`<form onSubmit=${los}>
     <label class="feld">Adresse von Home Assistant<input type="url" required placeholder="http://192.168.1.20:8123" autocapitalize="off" autocorrect="off" value=${url} onInput=${(e) => setUrl(e.target.value)} /></label>
     <label class="feld">Langlebiger Zugangstoken<input type="password" autocomplete="off" required=${!s.config.ha.token} placeholder=${s.config.ha.token ? 'gespeichert' : ''} value=${token} onInput=${(e) => setToken(e.target.value)} /></label>
@@ -45,9 +45,9 @@ function gruppen(s) {
   ];
   // Einstellungen abgeschalteter Module verschwinden
   const gehoert = { solasi: 'energie', energie: 'energie', telefon: 'telefon', muell: 'muell', wetter: 'wetter', druck: 'druck', terrarium: 'terrarium' };
-  return liste.map(([name, punkte]) => [name, punkte.filter(([id]) => modul(gehoert[id]))]).filter(([, punkte]) => punkte.length);
+  return liste.map(([name, punkte]) => [name, punkte.filter(([id]) => modul(gehoert[id]) && !(s.app && id === 'update'))]).filter(([, punkte]) => punkte.length);
 }
-function Module() {
+export function Module() {
   const s = useStand(), [laeuft, setLaeuft] = useState(false);
   const gefunden = { energie: s.solasi || Object.values(s.config.energie).some((w) => Array.isArray(w) && w.length), wetter: s.wetter?.quelle, muell: s.config.muell.quellen.length, telefon: s.config.telefon.passwort, druck: s.druck?.length, terrarium: s.terrarium };
   const setzen = async (id) => { setLaeuft(true); try { await speichern({ module: { ...s.config.module, [id]: !modul(id) } }); } catch (e) { melden(e.message); } setLaeuft(false); };
@@ -86,7 +86,8 @@ function WetterSeite() {
       <ol class="schritte"><li>Unter „Einstellungen > Geräte & Dienste“ die Integration „Forecast.Solar“ hinzufügen, mit Ausrichtung, Neigung und Leistung deiner Module.</li><li>Unter „Einstellungen > Dashboards > Energie“ deine Solaranlage öffnen, „Prognose“ einschalten und Forecast.Solar ankreuzen.</li><li>Hier erscheint sie nach spätestens 30 Minuten.</li></ol>`}`;
 }
 function Heimverbindung() {
-  const v = useStand().verbindung;
+  const s = useStand(), v = s.verbindung;
+  if (s.app) return html`<p class="still">${v.verbunden ? 'Dashinger läuft als App in Home Assistant und ist direkt verbunden. Ein Token ist nicht nötig.' : v.fehler || 'Keine Verbindung.'}</p>`;
   return html`<p class="still">${v.verbunden ? 'Die Verbindung steht.' : v.fehler || 'Keine Verbindung.'}</p><${Verbinden} />`;
 }
 function Solasi() {
@@ -144,16 +145,16 @@ function Darstellung() {
 function Passwort() {
   const s = useStand(), [alt, setAlt] = useState(''), [neu, setNeu] = useState(''), hat = s.config.passwort; useUngesichert(Boolean(alt || neu));
   const los = async (wert) => { try { await anfrage('passwort', 'POST', { alt, neu: wert }); setAlt(''); setNeu(''); melden(wert ? 'Passwort gespeichert. Andere Geräte müssen sich neu anmelden.' : 'Passwort entfernt.'); } catch (e) { melden(e.message); } };
-  return html`<p class="still">${hat ? 'Dashinger ist mit einem Passwort geschützt.' : 'Ohne Passwort kann jeder in deinem Heimnetz schalten.'}</p>
+  return html`<p class="still">${s.app ? 'Über Home Assistant bist du schon angemeldet. Das Passwort gilt nur für den direkten Port, der ohne Passwort gesperrt ist.' : hat ? 'Dashinger ist mit einem Passwort geschützt.' : 'Ohne Passwort kann jeder in deinem Heimnetz schalten.'}</p>
     <form onSubmit=${(e) => { e.preventDefault(); los(neu); }}>${hat && html`<label class="feld">Bisheriges Passwort<input type="password" autocomplete="current-password" value=${alt} onInput=${(e) => setAlt(e.target.value)} /></label>`}
     <label class="feld">Neues Passwort<input type="password" autocomplete="new-password" minlength="8" required value=${neu} onInput=${(e) => setNeu(e.target.value)} /></label>
     <div class="paar" style="margin-top:14px"><button class="knopf leer">Passwort setzen</button>${hat && html`<button type="button" class="knopf rot" onClick=${() => los('')}>Entfernen</button>`}</div></form>`;
 }
-function Sicherung() {
+export function Sicherung({ nurEinspielen, danach }) {
   const s = useStand();
   const laden = () => { const { module, haus, energie, start, energieseite, darstellung, namen, symbole, muell, druck, terrarium, speichernamen, verbrauch, telefon } = s.config, a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ dashinger: 1, module, haus, energie, start, energieseite, darstellung, namen, symbole, muell, druck, terrarium, speichernamen, verbrauch, telefon: { anrufe: telefon.anrufe, tam: telefon.tam, einblenden: telefon.einblenden, box: telefon.box } }, null, 2)], { type: 'application/json' })); a.download = 'dashinger-sicherung.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
-  const lesen = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { let d; try { d = JSON.parse(await f.text()); } catch { throw new Error('Das ist keine Sicherung von Dashinger.'); } if (d?.dashinger !== 1 && d?.hauslicht !== 1) throw new Error('Das ist keine Sicherung von Dashinger.'); const { module, energie, start, energieseite, darstellung, namen, symbole, muell, druck, terrarium, speichernamen, verbrauch, telefon } = d, haus = d.haus && umrechnen(d.haus); if (!confirm(`Sicherung mit ${haus ? alleRaeume(haus).length : 0} Räumen einspielen? Der jetzige Aufbau wird ersetzt.`)) return; await speichern(Object.fromEntries(Object.entries({ module, haus, energie, start, energieseite, darstellung, namen, symbole, muell, druck, terrarium, speichernamen, verbrauch, telefon }).filter(([, w]) => w !== undefined))); melden('Sicherung eingespielt.'); } catch (x) { melden(x.message); } };
-  return html`<p class="still" style="margin-bottom:16px">Räume, Startseite, Zuordnungen und Gerätenamen, ohne Token und Passwort.</p><div class="paar"><button class="knopf leer" onClick=${laden}>Herunterladen</button><button class="knopf leer" onClick=${(e) => e.currentTarget.nextElementSibling.click()}>Einspielen</button><input type="file" accept="application/json,.json" hidden onChange=${lesen} /></div>`;
+  const lesen = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { let d; try { d = JSON.parse(await f.text()); } catch { throw new Error('Das ist keine Sicherung von Dashinger.'); } if (d?.dashinger !== 1 && d?.hauslicht !== 1) throw new Error('Das ist keine Sicherung von Dashinger.'); const { module, energie, start, energieseite, darstellung, namen, symbole, muell, druck, terrarium, speichernamen, verbrauch, telefon } = d, haus = d.haus && umrechnen(d.haus); if (!confirm(`Sicherung mit ${haus ? alleRaeume(haus).length : 0} Räumen einspielen? Der jetzige Aufbau wird ersetzt.`)) return; await speichern(Object.fromEntries(Object.entries({ eingerichtet: true, module, haus, energie, start, energieseite, darstellung, namen, symbole, muell, druck, terrarium, speichernamen, verbrauch, telefon }).filter(([, w]) => w !== undefined))); melden('Sicherung eingespielt.'); danach?.(); } catch (x) { melden(x.message); } };
+  return html`<p class="still" style="margin-bottom:16px">Räume, Startseite, Zuordnungen und Gerätenamen, ohne Token und Passwort.</p><div class="paar">${!nurEinspielen && html`<button class="knopf leer" onClick=${laden}>Herunterladen</button>`}<button class="knopf leer" onClick=${(e) => e.currentTarget.nextElementSibling.click()}>Einspielen</button><input type="file" accept="application/json,.json" hidden onChange=${lesen} /></div>`;
 }
 
 function Muell() {
